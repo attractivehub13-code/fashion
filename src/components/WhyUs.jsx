@@ -30,13 +30,13 @@ export default function WhyUs() {
   const inView = useInView(ref, { once: true, margin: '-60px' })
 
   return (
-    <section ref={ref} className="py-24 md:py-32 bg-[#050505]">
+    <section ref={ref} className="py-16 md:py-32 bg-[#050505]">
       <div className="max-w-[1400px] mx-auto px-6">
 
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 30 }} animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }} className="text-center mb-20"
+          transition={{ duration: 0.7 }} className="text-center mb-12 md:mb-20"
         >
           <p className="text-[#c8a45c] text-[11px] tracking-[0.4em] uppercase font-sans mb-4">Our Promise</p>
           <h2 className="font-display text-5xl md:text-6xl font-light text-[#f5f0e8]">

@@ -347,7 +347,7 @@ export default function FeaturedProducts() {
   return (
     <section
       ref={ref}
-      className="py-24 md:py-32 bg-[#050505]"
+      className="py-16 md:py-32 bg-[#050505]"
       onMouseEnter={() => setFlipPulse(prev => prev + 1)}
       onMouseMove={handleSectionMove}
       onMouseLeave={() => setGroupCursor({ x: 0, y: 0 })}
@@ -355,7 +355,7 @@ export default function FeaturedProducts() {
       <div className="max-w-[1400px] mx-auto px-6">
 
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 md:mb-14">
           <motion.div
             initial={{ opacity: 0, x: -30 }} animate={inView ? { opacity: 1, x: 0 } : {}}
             transition={{ duration: 0.7 }}
@@ -387,15 +387,15 @@ export default function FeaturedProducts() {
         </div>
 
         {/* Carousel wrapper with arrows */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 md:gap-4">
 
           {/* Left Arrow */}
           <motion.button
             whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}
             onClick={() => { setAnimated(true); setOffset(prev => (prev - 1 + filtered.length) % filtered.length) }}
-            className="flex-shrink-0 w-12 h-12 bg-[#0a0a0a] border border-[#c8a45c]/40 hover:bg-[#c8a45c] hover:border-[#c8a45c] text-[#c8a45c] hover:text-[#030303] flex items-center justify-center transition-all duration-300 z-20"
+            className="flex-shrink-0 w-10 h-10 md:w-12 md:h-12 bg-[#0a0a0a] border border-[#c8a45c]/40 hover:bg-[#c8a45c] hover:border-[#c8a45c] text-[#c8a45c] hover:text-[#030303] flex items-center justify-center transition-all duration-300 z-20"
           >
-            <RiArrowLeftLine className="text-xl" />
+            <RiArrowLeftLine className="text-lg md:text-xl" />
           </motion.button>
 
         {/* Carousel track */}
@@ -426,9 +426,9 @@ export default function FeaturedProducts() {
           <motion.button
             whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}
             onClick={() => { setAnimated(true); setOffset(prev => prev + 1) }}
-            className="flex-shrink-0 w-12 h-12 bg-[#0a0a0a] border border-[#c8a45c]/40 hover:bg-[#c8a45c] hover:border-[#c8a45c] text-[#c8a45c] hover:text-[#030303] flex items-center justify-center transition-all duration-300 z-20"
+            className="flex-shrink-0 w-10 h-10 md:w-12 md:h-12 bg-[#0a0a0a] border border-[#c8a45c]/40 hover:bg-[#c8a45c] hover:border-[#c8a45c] text-[#c8a45c] hover:text-[#030303] flex items-center justify-center transition-all duration-300 z-20"
           >
-            <RiArrowRightLine className="text-xl" />
+            <RiArrowRightLine className="text-lg md:text-xl" />
           </motion.button>
 
         </div>

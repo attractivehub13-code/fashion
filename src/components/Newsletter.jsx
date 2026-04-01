@@ -16,7 +16,7 @@ export default function Newsletter() {
   }
 
   return (
-    <section ref={ref} className="py-24 md:py-32 bg-[#050505] relative overflow-hidden">
+    <section ref={ref} className="py-16 md:py-32 bg-[#050505] relative overflow-hidden">
 
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">

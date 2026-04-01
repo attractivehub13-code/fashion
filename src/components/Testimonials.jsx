@@ -23,13 +23,13 @@ export default function Testimonials() {
   const current = testimonials[idx]
 
   return (
-    <section ref={ref} className="py-24 md:py-32 bg-[#030303] overflow-hidden">
+    <section ref={ref} className="py-16 md:py-32 bg-[#030303] overflow-hidden">
       <div className="max-w-[1400px] mx-auto px-6">
 
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 30 }} animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }} className="text-center mb-16"
+          transition={{ duration: 0.7 }} className="text-center mb-10 md:mb-16"
         >
           <p className="text-[#c8a45c] text-[11px] tracking-[0.4em] uppercase font-sans mb-4">Client Stories</p>
           <h2 className="font-display text-5xl md:text-6xl font-light text-[#f5f0e8]">

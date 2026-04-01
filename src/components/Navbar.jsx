@@ -1,76 +1,139 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { RiSearchLine, RiHeartLine, RiHeartFill, RiShoppingBagLine, RiMenuLine, RiCloseLine, RiArrowRightLine } from 'react-icons/ri'
+import { RiSearchLine, RiHeartLine, RiHeartFill, RiShoppingBagLine, RiMenuLine, RiCloseLine } from 'react-icons/ri'
 import useStore from '../store/useStore'
+import { featuredProducts, newArrivals } from '../data/products'
 
 const navLinks = [
-  { label: 'Home',         id: 'home',         type: 'scroll' },
-  { label: 'Men',          id: 'Men',          type: 'category' },
-  { label: 'Women',        id: 'Women',        type: 'category' },
-  { label: 'Kids',         id: 'Kids',         type: 'category' },
-  { label: 'New Arrivals', id: 'new-arrivals', type: 'page' },
-  { label: 'About',        id: 'about',        type: 'page' },
-  { label: 'Contact',      id: 'contact',      type: 'page' },
+  { label: 'Home',        id: 'home',        type: 'scroll'   },
+  { label: 'Men',         id: 'Men',         type: 'category' },
+  { label: 'Women',       id: 'Women',       type: 'category' },
+  { label: 'Kids',        id: 'Kids',        type: 'category' },
+  { label: 'New Arrivals',id: 'new-arrivals',type: 'page'     },
+  { label: 'About',       id: 'about',       type: 'page'     },
+  { label: 'Contact',     id: 'contact',     type: 'page'     },
 ]
 
-export default function Navbar() {
-  const [scrolled,   setScrolled]   = useState(false)
-  const [menuOpen,   setMenuOpen]   = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [active,     setActive]     = useState('Home')
-  const searchRef = useRef(null)
+function getWinW() {
+  return typeof window !== 'undefined' ? window.innerWidth : 1200
+}
 
-  const { toggleCart, cartCount, wishlist, setCategory, closeCategory, setPage, closePage, closeProduct } = useStore()
+export default function Navbar() {
+  const [scrolled, setScrolled] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [winW,     setWinW]     = useState(getWinW)
+
+  const {
+    toggleCart, cartCount, wishlist,
+    openCategory, openPage,
+    setCategory, closeCategory, setPage, closePage, closeProduct, setProduct,
+  } = useStore()
   const count     = cartCount()
   const wishCount = wishlist.length
+  const allProducts = useMemo(() => [...featuredProducts, ...newArrivals], [])
+  const activeLabel = useMemo(() => {
+    if (openCategory) return openCategory
+    if (openPage === 'new-arrivals') return 'New Arrivals'
+    if (openPage === 'about') return 'About'
+    if (openPage === 'contact') return 'Contact'
+    return 'Home'
+  }, [openCategory, openPage])
+  const filteredProducts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    if (!query) return allProducts.slice(0, 6)
+    return allProducts
+      .filter(product =>
+        product.name.toLowerCase().includes(query) ||
+        product.category.toLowerCase().includes(query) ||
+        product.subcategory.toLowerCase().includes(query)
+      )
+      .slice(0, 8)
+  }, [allProducts, searchQuery])
+
+  const isMobile = winW < 1024
+  const isSmall  = winW < 640
 
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 50)
-    window.addEventListener('scroll', fn, { passive: true })
-    return () => window.removeEventListener('scroll', fn)
+    const onScroll = () => setScrolled(window.scrollY > 20)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   useEffect(() => {
-    const fn = () => { if (window.innerWidth >= 1024) setMenuOpen(false) }
-    window.addEventListener('resize', fn)
-    return () => window.removeEventListener('resize', fn)
+    const onResize = () => setWinW(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  // Lock body scroll when mobile menu is open
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : ''
+    document.body.style.overflow = menuOpen || searchOpen ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
-  }, [menuOpen])
+  }, [menuOpen, searchOpen])
 
-  useEffect(() => { if (searchOpen) searchRef.current?.focus() }, [searchOpen])
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        setSearchOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  useEffect(() => {
+    if (!isMobile && menuOpen) setMenuOpen(false)
+  }, [isMobile]) // eslint-disable-line
 
   const navigate = (label, id, type) => {
-    setActive(label)
     setMenuOpen(false)
+    setSearchOpen(false)
     closeProduct()
-    if (id === 'home') { closeCategory(); closePage(); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
-    if (type === 'category') { closePage(); setCategory(id); return }
-    if (type === 'page')     { closeCategory(); setPage(id); return }
+    if (id === 'home')       { closeCategory(); closePage(); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+    if (type === 'category') { closePage();     setCategory(id); return }
+    if (type === 'page')     { closeCategory(); setPage(id);     return }
+  }
+
+  const openSearch = () => {
+    setMenuOpen(false)
+    setSearchOpen(true)
+  }
+
+  const handleSearchSelect = (product) => {
+    setSearchOpen(false)
+    setSearchQuery('')
+    closeCategory()
+    closePage()
+    closeProduct()
+    setProduct(product)
+    window.history.pushState({ productId: product.id }, '', `/product/${product.id}`)
+    window.dispatchEvent(new Event('locationchange'))
   }
 
   return (
     <>
       <motion.header
-        initial={{ y: -80, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
+        initial={{ y: -100 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         style={{
           position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999,
-          backgroundColor: scrolled ? '#0d0d0d' : '#111111',
-          borderBottom: '1px solid rgba(200,164,92,0.15)',
-          boxShadow: scrolled ? '0 4px 30px rgba(0,0,0,0.7)' : '0 1px 0 rgba(255,255,255,0.04)',
-          transition: 'background-color 0.3s, box-shadow 0.3s',
+          background: '#0a0a0a',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          borderBottom: '1px solid rgba(255,255,255,0.08)',
+          boxShadow: scrolled ? '0 10px 40px rgba(0,0,0,0.4)' : 'none',
+          transition: 'box-shadow 0.4s ease',
         }}
       >
         <div style={{
-          maxWidth: '1440px', margin: '0 auto', padding: '0 16px',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          height: '56px',
+          maxWidth: 1440, margin: '0 auto',
+          padding: isSmall ? '0 16px' : '0 32px',
+          display: 'flex', alignItems: 'center',
+          height: isSmall ? 58 : 64,
+          transition: 'height 0.4s cubic-bezier(0.16,1,0.3,1)',
         }}>
 
           {/* ── Logo ── */}
@@ -78,248 +141,340 @@ export default function Navbar() {
             href="/"
             onClick={e => { e.preventDefault(); navigate('Home', 'home', 'scroll') }}
             style={{
-              fontFamily: 'Georgia, serif', fontSize: '16px', fontWeight: 700,
-              letterSpacing: '0.28em', textTransform: 'uppercase',
-              color: '#f5f0e8', textDecoration: 'none', whiteSpace: 'nowrap', userSelect: 'none',
+              fontFamily: "'Playfair Display', serif",
+              fontSize: isSmall ? 18 : 22,
+              fontWeight: 700, letterSpacing: '0.02em',
+              color: '#f5f0e8', textDecoration: 'none', userSelect: 'none',
+              display: 'flex', alignItems: 'center',
+              whiteSpace: 'nowrap', flexShrink: 0,
             }}
           >
-            TWIST<span style={{ color: '#c8a45c' }}>WEAR</span>
+            Twist<span style={{ color: '#c8a45c' }}>Wear</span>
           </a>
 
           {/* ── Desktop Nav ── */}
-          <nav className="hidden lg:flex" style={{ alignItems: 'center', gap: '28px' }}>
-            {navLinks.map(({ label, id, type }) => (
-              <button
-                key={label}
-                onClick={() => navigate(label, id, type)}
-                style={{
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  fontFamily: 'Inter, sans-serif', fontSize: '11px',
-                  letterSpacing: '0.16em', textTransform: 'uppercase',
-                  color: active === label ? '#f5f0e8' : 'rgba(245,240,232,0.45)',
-                  padding: '4px 0', position: 'relative', transition: 'color 0.2s', whiteSpace: 'nowrap',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.color = '#f5f0e8' }}
-                onMouseLeave={e => { if (active !== label) e.currentTarget.style.color = 'rgba(245,240,232,0.45)' }}
-              >
-                {label}
-                {active === label && (
-                  <span style={{ position: 'absolute', bottom: '-1px', left: 0, width: '100%', height: '1.5px', background: '#c8a45c' }} />
-                )}
-              </button>
-            ))}
-          </nav>
+          {!isMobile && (
+            <nav style={{
+              display: 'flex', alignItems: 'center',
+              gap: 24, flex: 1, justifyContent: 'center',
+            }}>
+              {navLinks.map(({ label, id, type }) => (
+                <button
+                  key={label}
+                  onClick={() => navigate(label, id, type)}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    fontFamily: "'Inter', sans-serif", fontSize: 11,
+                    fontWeight: 500, letterSpacing: '0.2em', textTransform: 'uppercase',
+                    color: activeLabel === label ? '#c8a45c' : 'rgba(245,240,232,0.55)',
+                    position: 'relative', padding: '8px 0',
+                    transition: 'color 0.3s ease', whiteSpace: 'nowrap',
+                  }}
+                >
+                  {label}
+                  <span style={{
+                    position: 'absolute', bottom: 0, left: '50%',
+                    width: activeLabel === label ? '100%' : '0%', height: 1.5,
+                    background: '#c8a45c', transform: 'translateX(-50%)',
+                    transition: 'width 0.3s ease', display: 'block',
+                  }} />
+                </button>
+              ))}
+            </nav>
+          )}
 
-          {/* ── Right Icons ── */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {/* spacer on mobile */}
+          {isMobile && <div style={{ flex: 1 }} />}
 
-            {/* Search — hidden on mobile */}
+          {/* ── Actions ── */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: isSmall ? 4 : 8, flexShrink: 0 }}>
+
             <button
-              className="hidden lg:flex"
-              onClick={() => setSearchOpen(v => !v)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(245,240,232,0.55)', fontSize: '19px', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', transition: 'color 0.2s' }}
+              aria-label="Search"
+              onClick={openSearch}
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: '#f5f0e8', fontSize: 20, padding: 8,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'color 0.25s',
+              }}
               onMouseEnter={e => e.currentTarget.style.color = '#c8a45c'}
-              onMouseLeave={e => e.currentTarget.style.color = 'rgba(245,240,232,0.55)'}
+              onMouseLeave={e => e.currentTarget.style.color = '#f5f0e8'}
             >
               <RiSearchLine />
             </button>
 
-            {/* Wishlist — hidden on mobile */}
+            {/* Wishlist */}
             <button
-              className="hidden lg:flex"
-              onClick={() => { closeCategory(); closePage(); setTimeout(() => document.getElementById('new-arrivals')?.scrollIntoView({ behavior: 'smooth' }), 100) }}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: wishCount > 0 ? '#c8a45c' : 'rgba(245,240,232,0.55)', fontSize: '19px', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', position: 'relative', transition: 'color 0.2s' }}
-              onMouseEnter={e => { if (!wishCount) e.currentTarget.style.color = '#c8a45c' }}
-              onMouseLeave={e => { if (!wishCount) e.currentTarget.style.color = 'rgba(245,240,232,0.55)' }}
+              onClick={() => navigate('New Arrivals', 'new-arrivals', 'page')}
+              aria-label="Wishlist"
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: wishCount > 0 ? '#c8a45c' : '#f5f0e8',
+                fontSize: 20, padding: 8,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                position: 'relative', transition: 'color 0.25s',
+              }}
             >
               {wishCount > 0 ? <RiHeartFill /> : <RiHeartLine />}
               {wishCount > 0 && (
-                <span style={{ position: 'absolute', top: '2px', right: '2px', background: '#c8a45c', color: '#030303', fontSize: '8px', fontWeight: 700, width: '14px', height: '14px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {wishCount}
-                </span>
+                <span style={{
+                  position: 'absolute', top: 3, right: 3,
+                  background: '#c8a45c', color: '#000',
+                  fontSize: 9, fontWeight: 700,
+                  minWidth: 16, height: 16, borderRadius: '50%',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  padding: '0 3px',
+                }}>{wishCount}</span>
               )}
             </button>
 
-            {/* Cart — visible on all screens */}
+            {/* Cart */}
             <button
               onClick={toggleCart}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(245,240,232,0.55)', fontSize: '19px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', position: 'relative', transition: 'color 0.2s' }}
+              aria-label="Cart"
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: '#f5f0e8', fontSize: 22, padding: 8,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                position: 'relative', transition: 'color 0.25s',
+              }}
               onMouseEnter={e => e.currentTarget.style.color = '#c8a45c'}
-              onMouseLeave={e => e.currentTarget.style.color = 'rgba(245,240,232,0.55)'}
+              onMouseLeave={e => e.currentTarget.style.color = '#f5f0e8'}
             >
               <RiShoppingBagLine />
               {count > 0 && (
-                <span style={{ position: 'absolute', top: '2px', right: '2px', background: '#c8a45c', color: '#030303', fontSize: '8px', fontWeight: 700, width: '14px', height: '14px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {count}
-                </span>
+                <span style={{
+                  position: 'absolute', top: 3, right: 3,
+                  background: '#c8a45c', color: '#000',
+                  fontSize: 9, fontWeight: 700,
+                  width: 16, height: 16, borderRadius: '50%',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>{count}</span>
               )}
             </button>
 
             {/* Hamburger — mobile only */}
-            <motion.button
-              className="lg:hidden"
-              onClick={() => setMenuOpen(v => !v)}
-              whileTap={{ scale: 0.9 }}
-              style={{
-                background: menuOpen ? 'rgba(200,164,92,0.12)' : 'none',
-                border: menuOpen ? '1px solid rgba(200,164,92,0.3)' : '1px solid transparent',
-                cursor: 'pointer',
-                color: menuOpen ? '#c8a45c' : 'rgba(245,240,232,0.8)',
-                fontSize: '20px',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                width: '38px', height: '38px',
-                transition: 'all 0.2s',
-                borderRadius: '4px',
-              }}
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={menuOpen ? 'close' : 'open'}
-                  initial={{ rotate: -90, opacity: 0 }}
-                  animate={{ rotate: 0, opacity: 1 }}
-                  exit={{ rotate: 90, opacity: 0 }}
-                  transition={{ duration: 0.18 }}
-                  style={{ display: 'flex' }}
-                >
-                  {menuOpen ? <RiCloseLine /> : <RiMenuLine />}
-                </motion.span>
-              </AnimatePresence>
-            </motion.button>
+            {isMobile && (
+              <button
+                onClick={() => setMenuOpen(v => !v)}
+                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: menuOpen ? 'rgba(200,164,92,0.15)' : 'rgba(255,255,255,0.08)',
+                  border: `1px solid ${menuOpen ? 'rgba(200,164,92,0.35)' : 'rgba(255,255,255,0.18)'}`,
+                  borderRadius: 10, cursor: 'pointer',
+                  color: menuOpen ? '#c8a45c' : '#f5f0e8',
+                  width: isSmall ? 38 : 42, height: isSmall ? 38 : 42,
+                  fontSize: isSmall ? 20 : 24,
+                  flexShrink: 0,
+                  transition: 'all 0.25s',
+                }}
+              >
+                {menuOpen ? <RiCloseLine /> : <RiMenuLine />}
+              </button>
+            )}
           </div>
         </div>
-
-        {/* Search dropdown — desktop */}
-        <AnimatePresence>
-          {searchOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              style={{ overflow: 'hidden', borderTop: '1px solid rgba(255,255,255,0.06)', background: '#111111' }}
-            >
-              <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <RiSearchLine style={{ color: '#c8a45c', fontSize: '16px', flexShrink: 0 }} />
-                <input
-                  ref={searchRef}
-                  type="text"
-                  placeholder="Search styles, collections, brands..."
-                  style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', color: '#f5f0e8', fontSize: '13px', fontFamily: 'Inter, sans-serif' }}
-                />
-                <button
-                  onClick={() => setSearchOpen(false)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(245,240,232,0.3)', fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase', fontFamily: 'inherit', flexShrink: 0 }}
-                >
-                  Esc
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </motion.header>
 
-      {/* ── Mobile Slide-Down Menu ── */}
+      {/* ── Mobile Menu ── */}
       <AnimatePresence>
-        {menuOpen && (
-          <>
-            {/* Backdrop */}
+        {searchOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 10001,
+              background: 'rgba(3,3,3,0.82)', backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+              padding: isSmall ? '90px 16px 24px' : '110px 24px 30px',
+            }}
+            onClick={() => setSearchOpen(false)}
+          >
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setMenuOpen(false)}
-              style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-              className="lg:hidden"
-            />
-
-            {/* Drawer */}
-            <motion.div
-              initial={{ y: -20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -20, opacity: 0 }}
-              transition={{ type: 'spring', damping: 26, stiffness: 260 }}
+              initial={{ opacity: 0, y: -18, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -18, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
               style={{
-                position: 'fixed', top: '56px', left: 0, right: 0,
-                zIndex: 9999,
-                background: '#0e0e0e',
-                borderBottom: '1px solid rgba(200,164,92,0.18)',
-                boxShadow: '0 16px 48px rgba(0,0,0,0.6)',
+                width: '100%',
+                maxWidth: '760px',
+                background: '#0a0a0a',
+                border: '1px solid rgba(255,255,255,0.08)',
+                boxShadow: '0 24px 80px rgba(0,0,0,0.45)',
               }}
-              className="lg:hidden"
+              onClick={(event) => event.stopPropagation()}
             >
-              {/* Nav links */}
-              <div style={{ padding: '8px 0' }}>
-                {navLinks.map(({ label, id, type }, i) => (
-                  <motion.button
-                    key={label}
-                    initial={{ opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.04, duration: 0.22 }}
-                    onClick={() => navigate(label, id, type)}
-                    whileTap={{ backgroundColor: 'rgba(200,164,92,0.08)' }}
-                    style={{
-                      width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                      padding: '14px 20px',
-                      background: 'none', border: 'none', cursor: 'pointer',
-                      borderBottom: '1px solid rgba(255,255,255,0.04)',
-                      fontFamily: 'Inter, sans-serif', fontSize: '13px',
-                      letterSpacing: '0.12em', textTransform: 'uppercase',
-                      color: active === label ? '#c8a45c' : 'rgba(245,240,232,0.7)',
-                      transition: 'color 0.2s',
-                    }}
-                  >
-                    <span>{label}</span>
-                    <RiArrowRightLine style={{ fontSize: '14px', color: active === label ? '#c8a45c' : 'rgba(255,255,255,0.2)' }} />
-                  </motion.button>
-                ))}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: isSmall ? '14px' : '16px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <RiSearchLine style={{ color: '#c8a45c', fontSize: '20px', flexShrink: 0 }} />
+                <input
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search products, categories..."
+                  style={{
+                    flex: 1,
+                    background: 'transparent',
+                    border: 'none',
+                    outline: 'none',
+                    color: '#f5f0e8',
+                    fontSize: isSmall ? '14px' : '15px',
+                    fontFamily: 'Inter, sans-serif',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  style={{ background: 'transparent', border: 'none', color: 'rgba(245,240,232,0.6)', cursor: 'pointer', fontSize: '22px', display: 'flex' }}
+                  aria-label="Close search"
+                >
+                  <RiCloseLine />
+                </button>
               </div>
 
-              {/* Bottom actions */}
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: '0',
-                borderTop: '1px solid rgba(200,164,92,0.12)',
-                background: 'rgba(200,164,92,0.03)',
-              }}>
-                <button
-                  onClick={() => { setMenuOpen(false); setTimeout(() => setSearchOpen(true), 300) }}
-                  style={{
-                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                    padding: '14px 0', background: 'none', border: 'none', cursor: 'pointer',
-                    color: 'rgba(245,240,232,0.45)', fontSize: '11px',
-                    letterSpacing: '0.16em', textTransform: 'uppercase', fontFamily: 'inherit',
-                    borderRight: '1px solid rgba(255,255,255,0.06)',
-                  }}
-                >
-                  <RiSearchLine style={{ fontSize: '16px' }} /> Search
-                </button>
-                <button
-                  onClick={() => { closeCategory(); closePage(); setMenuOpen(false); setTimeout(() => document.getElementById('new-arrivals')?.scrollIntoView({ behavior: 'smooth' }), 200) }}
-                  style={{
-                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                    padding: '14px 0', background: 'none', border: 'none', cursor: 'pointer',
-                    color: wishCount > 0 ? '#c8a45c' : 'rgba(245,240,232,0.45)',
-                    fontSize: '11px', letterSpacing: '0.16em', textTransform: 'uppercase', fontFamily: 'inherit',
-                    borderRight: '1px solid rgba(255,255,255,0.06)',
-                  }}
-                >
-                  {wishCount > 0 ? <RiHeartFill style={{ fontSize: '16px' }} /> : <RiHeartLine style={{ fontSize: '16px' }} />}
-                  Wishlist{wishCount > 0 ? ` (${wishCount})` : ''}
-                </button>
-                <button
-                  onClick={() => { setMenuOpen(false); toggleCart() }}
-                  style={{
-                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                    padding: '14px 0', background: 'none', border: 'none', cursor: 'pointer',
-                    color: 'rgba(245,240,232,0.45)', fontSize: '11px',
-                    letterSpacing: '0.16em', textTransform: 'uppercase', fontFamily: 'inherit',
-                  }}
-                >
-                  <RiShoppingBagLine style={{ fontSize: '16px' }} /> Cart{count > 0 ? ` (${count})` : ''}
-                </button>
+              <div style={{ maxHeight: '60vh', overflowY: 'auto', padding: isSmall ? '8px' : '10px' }}>
+                {filteredProducts.length > 0 ? (
+                  filteredProducts.map((product) => (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onClick={() => handleSearchSelect(product)}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '14px',
+                        padding: isSmall ? '10px' : '12px',
+                        background: 'transparent',
+                        border: 'none',
+                        borderBottom: '1px solid rgba(255,255,255,0.05)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        style={{ width: isSmall ? '54px' : '60px', height: isSmall ? '68px' : '76px', objectFit: 'cover', flexShrink: 0, background: '#111' }}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ color: '#f5f0e8', fontSize: isSmall ? '14px' : '15px', fontFamily: '"Playfair Display", serif' }}>
+                          {product.name}
+                        </div>
+                        <div style={{ color: 'rgba(245,240,232,0.42)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.18em', marginTop: '4px' }}>
+                          {product.category} · {product.subcategory}
+                        </div>
+                        <div style={{ color: '#c8a45c', fontSize: '12px', marginTop: '6px' }}>
+                          Rs. {product.price}
+                        </div>
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <div style={{ padding: '26px 18px', color: 'rgba(245,240,232,0.45)', textAlign: 'center', fontSize: '14px' }}>
+                    No products found.
+                  </div>
+                )}
               </div>
             </motion.div>
-          </>
+          </motion.div>
+        )}
+        {menuOpen && (
+          <motion.div
+            key="mob-menu"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 10000,
+              background: '#080808',
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch',
+            }}
+          >
+            {/* Top bar */}
+            <div style={{
+              position: 'sticky', top: 0, left: 0, right: 0,
+              height: isSmall ? 70 : 88,
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: isSmall ? '0 16px' : '0 32px',
+              borderBottom: '1px solid rgba(255,255,255,0.06)',
+              background: '#080808',
+              zIndex: 2,
+            }}>
+              <span style={{
+                fontFamily: "'Playfair Display', serif",
+                fontSize: isSmall ? 20 : 24, fontWeight: 700, color: '#f5f0e8',
+              }}>
+                Twist<span style={{ color: '#c8a45c' }}>Wear</span>
+              </span>
+              <button
+                onClick={() => setMenuOpen(false)}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'rgba(200,164,92,0.15)',
+                  border: '1px solid rgba(200,164,92,0.35)',
+                  borderRadius: 10, cursor: 'pointer', color: '#c8a45c',
+                  width: isSmall ? 38 : 42, height: isSmall ? 38 : 42,
+                  fontSize: isSmall ? 20 : 24,
+                }}
+              >
+                <RiCloseLine />
+              </button>
+            </div>
+
+            {/* Links */}
+            <nav style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              width: '100%',
+              paddingTop: isSmall ? 12 : 20,
+              paddingBottom: 72,
+            }}>
+              {navLinks.map(({ label, id, type }, idx) => (
+                <motion.button
+                  key={label}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.05 + idx * 0.05, duration: 0.3 }}
+                  onClick={() => navigate(label, id, type)}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    fontFamily: "'Playfair Display', serif",
+                    fontSize: isSmall ? 26 : 32,
+                    fontWeight: 600, letterSpacing: '0.01em',
+                    color: activeLabel === label ? '#c8a45c' : 'rgba(245,240,232,0.85)',
+                    padding: `${isSmall ? 18 : 20}px 32px`,
+                    width: '100%', textAlign: 'center',
+                    borderBottom: idx < navLinks.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
+                    transition: 'color 0.2s',
+                  }}
+                >
+                  {label}
+                </motion.button>
+              ))}
+            </nav>
+
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.55 }}
+              style={{
+                paddingBottom: 32,
+                color: 'rgba(255,255,255,0.15)', fontSize: 10,
+                letterSpacing: '0.4em', textTransform: 'uppercase',
+                textAlign: 'center',
+              }}
+            >
+              TWISTWEAR EST. 2026
+            </motion.p>
+          </motion.div>
         )}
       </AnimatePresence>
     </>

@@ -61,12 +61,16 @@ function RotatingBadge() {
 
 export default function DiscountBanner() {
   const ref    = useRef(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
+  const inView = useInView(ref, { once: false, margin: '-25% 0px -25% 0px' })
+  const [hovered, setHovered] = useState(false)
+  const shouldReveal = inView && hovered
 
   return (
     <section ref={ref} className="py-0 overflow-hidden">
       {/* Animated gradient background */}
       <motion.div
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
         initial={{ opacity: 0 }} animate={inView ? { opacity: 1 } : {}}
         transition={{ duration: 1 }}
         className="relative"
@@ -74,6 +78,18 @@ export default function DiscountBanner() {
           background: 'linear-gradient(135deg, #0a0600 0%, #1a1000 25%, #0d0800 50%, #150f00 75%, #0a0600 100%)',
         }}
       >
+        {/* Background video */}
+        <video
+          src="/summer-sale-bg.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{ opacity: 0.24 }}
+        />
+        <div className="absolute inset-0 bg-[#050300]/75" />
+
         {/* Moving gradient overlay */}
         <motion.div
           animate={{ backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }}
@@ -89,13 +105,19 @@ export default function DiscountBanner() {
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#c8a45c] to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#c8a45c] to-transparent" />
 
-        <div className="relative max-w-[1400px] mx-auto px-6 py-20 md:py-28">
+        <motion.div
+          className="relative max-w-[1400px] mx-auto px-6 py-20 md:py-28"
+          initial={false}
+          animate={shouldReveal ? { opacity: 1 } : { opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          style={{ pointerEvents: shouldReveal ? 'auto' : 'none' }}
+        >
           <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
 
             {/* Left */}
             <div className="flex-1 text-center lg:text-left">
               <motion.p
-                initial={{ opacity: 0, y: 20 }} animate={inView ? { opacity: 1, y: 0 } : {}}
+                initial={{ opacity: 0, x: -50 }} animate={shouldReveal ? { opacity: 1, x: 0 } : { opacity: 0, x: -50 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
                 className="text-[#c8a45c] text-[11px] tracking-[0.5em] uppercase font-sans mb-5"
               >
@@ -103,7 +125,7 @@ export default function DiscountBanner() {
               </motion.p>
 
               <motion.h2
-                initial={{ opacity: 0, y: 30 }} animate={inView ? { opacity: 1, y: 0 } : {}}
+                initial={{ opacity: 0, x: -70 }} animate={shouldReveal ? { opacity: 1, x: 0 } : { opacity: 0, x: -70 }}
                 transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 className="font-display text-[clamp(3rem,7vw,6rem)] font-light leading-[0.9] text-[#f5f0e8] mb-4"
               >
@@ -112,13 +134,13 @@ export default function DiscountBanner() {
               </motion.h2>
 
               <motion.div
-                initial={{ opacity: 0, scaleX: 0 }} animate={inView ? { opacity: 1, scaleX: 1 } : {}}
+                initial={{ opacity: 0, x: -35, scaleX: 0 }} animate={shouldReveal ? { opacity: 1, x: 0, scaleX: 1 } : { opacity: 0, x: -35, scaleX: 0 }}
                 transition={{ duration: 0.6, delay: 0.4 }}
                 className="h-[1px] bg-[#c8a45c]/40 w-full max-w-xs mx-auto lg:mx-0 mb-6 origin-left"
               />
 
               <motion.p
-                initial={{ opacity: 0 }} animate={inView ? { opacity: 1 } : {}}
+                initial={{ opacity: 0, x: -45 }} animate={shouldReveal ? { opacity: 1, x: 0 } : { opacity: 0, x: -45 }}
                 transition={{ duration: 0.6, delay: 0.5 }}
                 className="text-[#f5f0e8]/50 font-sans text-base mb-8 max-w-md mx-auto lg:mx-0"
               >
@@ -128,7 +150,7 @@ export default function DiscountBanner() {
 
               {/* Countdown */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }} animate={inView ? { opacity: 1, y: 0 } : {}}
+                initial={{ opacity: 0, x: -40 }} animate={shouldReveal ? { opacity: 1, x: 0 } : { opacity: 0, x: -40 }}
                 transition={{ duration: 0.6, delay: 0.6 }}
                 className="flex justify-center lg:justify-start mb-10"
               >
@@ -136,7 +158,7 @@ export default function DiscountBanner() {
               </motion.div>
 
               <motion.div
-                initial={{ opacity: 0, y: 20 }} animate={inView ? { opacity: 1, y: 0 } : {}}
+                initial={{ opacity: 0, x: -40 }} animate={shouldReveal ? { opacity: 1, x: 0 } : { opacity: 0, x: -40 }}
                 transition={{ duration: 0.6, delay: 0.75 }}
                 className="flex gap-4 flex-wrap justify-center lg:justify-start"
               >
@@ -158,8 +180,9 @@ export default function DiscountBanner() {
 
             {/* Right: badge + features */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.8 }} animate={inView ? { opacity: 1, scale: 1 } : {}}
-              transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: 70, scale: 0.82 }}
+              animate={shouldReveal ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 70, scale: 0.82 }}
+              transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="flex flex-col items-center gap-10"
             >
               <RotatingBadge />
@@ -175,7 +198,7 @@ export default function DiscountBanner() {
               </div>
             </motion.div>
           </div>
-        </div>
+        </motion.div>
       </motion.div>
     </section>
   )

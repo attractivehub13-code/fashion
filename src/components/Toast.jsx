@@ -16,25 +16,23 @@ export default function Toast() {
   }, [])
 
   return (
-    <div style={{
-      position: 'fixed', top: '90px', right: '20px',
-      zIndex: 99999, display: 'flex', flexDirection: 'column', gap: '10px',
-      pointerEvents: 'none',
-    }}>
+    <div className="fixed top-4 right-4 md:top-[90px] md:right-5 left-4 md:left-auto flex flex-col gap-2.5 pointer-events-none" style={{ zIndex: 999999 }}>
       <AnimatePresence>
         {toasts.map(t => (
           <motion.div
             key={t.id}
-            initial={{ opacity: 0, x: 100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 100 }}
+            initial={{ opacity: 0, y: -20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 300, damping: 25 }}
             style={{
               display: 'flex', alignItems: 'center', gap: '12px',
-              padding: '12px 16px', minWidth: '260px',
-              background: 'rgba(8,8,8,0.98)',
-              border: `1px solid ${t.type === 'wishlist' ? '#c8a45c' : 'rgba(200,164,92,0.4)'}`,
-              boxShadow: '0 8px 40px rgba(0,0,0,0.8)',
+              padding: '12px 16px', width: '100%', minWidth: 'auto',
+              maxWidth: '380px', marginLeft: 'auto',
+              background: 'rgba(10,10,10,0.98)',
+              border: `1px solid ${t.type === 'wishlist' ? '#c8a45c' : 'rgba(200,164,92,0.5)'}`,
+              boxShadow: '0 12px 50px rgba(0,0,0,0.9)',
+              borderRadius: '8px'
             }}
           >
             {/* Icon */}

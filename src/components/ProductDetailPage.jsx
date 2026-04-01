@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { RiArrowLeftLine, RiHeartFill, RiHeartLine, RiShoppingBagLine } from 'react-icons/ri'
 import useStore from '../store/useStore'
+import WatermarkOverlay from './WatermarkOverlay'
 
 const getDiscountText = (product) => {
   if (!product?.oldPrice || !product?.price) return null
@@ -26,6 +27,8 @@ export default function ProductDetailPage({ product, onBack } = {}) {
   const activeProduct = product || openProduct
   const [imageTilt, setImageTilt] = useState({ x: 0, y: 0 })
   const [imageOffset, setImageOffset] = useState({ x: 0, y: 0 })
+  const [selectedImage, setSelectedImage] = useState(null)
+  const [showVideo, setShowVideo] = useState(false)
 
   if (!activeProduct) return null
 
@@ -35,8 +38,19 @@ export default function ProductDetailPage({ product, onBack } = {}) {
   const sizeOptions = getSizeOptions(activeProduct)
   const [selectedSize, setSelectedSize] = useState(meta.size)
 
+  const hasVideo = !!(activeProduct.video || activeProduct.hoverVideo)
+
+  // All images: main + extras
+  const allImages = activeProduct.images?.length
+    ? [activeProduct.image, ...activeProduct.images]
+    : []
+
+  const displayImage = selectedImage || activeProduct.image
+
   useEffect(() => {
     setSelectedSize(getProductMeta(activeProduct).size)
+    setSelectedImage(null)
+    setShowVideo(!!(activeProduct.video || activeProduct.hoverVideo))
   }, [activeProduct])
 
   const handleTilt = (event) => {
@@ -55,6 +69,7 @@ export default function ProductDetailPage({ product, onBack } = {}) {
         exit={{ opacity: 0 }}
         style={{ backgroundColor: '#030303', minHeight: '100vh' }}
       >
+        <WatermarkOverlay />
         <div style={{ maxWidth: '1480px', margin: '0 auto', padding: 'clamp(12px,3vw,20px) clamp(12px,4vw,24px) 40px' }}>
           <button
             onClick={() => {
@@ -107,7 +122,7 @@ export default function ProductDetailPage({ product, onBack } = {}) {
                 animate={{ rotateX: imageTilt.x * 0.22, rotateY: imageTilt.y * 0.22, scale: imageTilt.x || imageTilt.y ? 1.015 : 1 }}
                 transition={{ type: 'spring', stiffness: 180, damping: 18 }}
                 style={{
-                  minHeight: 'clamp(300px, 55vw, 760px)',
+                  minHeight: 'clamp(220px, 38vw, 520px)',
                   backgroundColor: '#0b0b0b',
                   border: '1px solid rgba(255,255,255,0.08)',
                   display: 'flex',
@@ -117,26 +132,133 @@ export default function ProductDetailPage({ product, onBack } = {}) {
                   overflow: 'hidden',
                 }}
               >
-                <motion.img
-                  src={activeProduct.image}
-                  alt={activeProduct.name}
-                  animate={{
-                    scale: imageTilt.x || imageTilt.y ? 1.12 : 1,
-                    x: imageOffset.x,
-                    y: imageOffset.y,
-                    rotateX: imageTilt.x,
-                    rotateY: imageTilt.y,
-                  }}
-                  transition={{ type: 'spring', stiffness: 170, damping: 20 }}
-                  style={{
-                    maxWidth: '100%',
-                    maxHeight: '700px',
-                    objectFit: 'contain',
-                    display: 'block',
-                    transformStyle: 'preserve-3d',
-                  }}
-                />
+                {hasVideo && showVideo ? (
+                  <motion.video
+                    src={activeProduct.video || activeProduct.hoverVideo}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    animate={{
+                      scale: imageTilt.x || imageTilt.y ? 1.05 : 1,
+                      x: imageOffset.x * 0.5,
+                      y: imageOffset.y * 0.5,
+                      rotateX: imageTilt.x * 0.5,
+                      rotateY: imageTilt.y * 0.5,
+                    }}
+                    transition={{ type: 'spring', stiffness: 170, damping: 20 }}
+                    style={{
+                      width: '88%',
+                      maxWidth: '88%',
+                      maxHeight: '380px',
+                      objectFit: 'contain',
+                      objectPosition: 'center',
+                      display: 'block',
+                      transformStyle: 'preserve-3d',
+                      borderRadius: '8px'
+                    }}
+                  />
+                ) : (
+                  <motion.img
+                    key={displayImage}
+                    src={displayImage}
+                    alt={activeProduct.name}
+                    animate={{
+                      scale: imageTilt.x || imageTilt.y ? 1.12 : 1,
+                      x: imageOffset.x,
+                      y: imageOffset.y,
+                      rotateX: imageTilt.x,
+                      rotateY: imageTilt.y,
+                    }}
+                    transition={{ type: 'spring', stiffness: 170, damping: 20 }}
+                    style={{
+                      width: '88%',
+                      maxWidth: '88%',
+                      maxHeight: '380px',
+                      objectFit: 'contain',
+                      objectPosition: 'center',
+                      display: 'block',
+                      transformStyle: 'preserve-3d',
+                    }}
+                  />
+                )}
               </motion.div>
+
+              {/* Thumbnails below the hero image/video */}
+              {(allImages.length > 0 || hasVideo) && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                  style={{ display: 'flex', gap: '12px', marginTop: '16px', overflowX: 'auto', paddingBottom: '8px' }}
+                >
+                  {/* Video thumbnail — show if product has video */}
+                  {hasVideo && (
+                    <motion.div
+                      onClick={() => { setShowVideo(true); setSelectedImage(null) }}
+                      whileHover={{ y: -4, scale: 1.06 }}
+                      whileTap={{ scale: 0.96 }}
+                      style={{
+                        width: 'clamp(60px, 8vw, 84px)',
+                        aspectRatio: '3/4',
+                        flexShrink: 0,
+                        borderRadius: '6px',
+                        overflow: 'hidden',
+                        cursor: 'pointer',
+                        border: showVideo ? '2px solid #c8a45c' : '1px solid rgba(255,255,255,0.1)',
+                        boxShadow: showVideo ? '0 0 12px rgba(200,164,92,0.45)' : 'none',
+                        transition: 'border 0.2s, box-shadow 0.2s',
+                        opacity: showVideo ? 1 : 0.65,
+                        position: 'relative',
+                        background: '#0a0a0a',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      }}
+                    >
+                      <img src={activeProduct.image} alt="video" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.7 }} />
+                      {/* Play icon overlay */}
+                      <div style={{
+                        position: 'absolute', inset: 0,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      }}>
+                        <div style={{
+                          width: 22, height: 22, borderRadius: '50%',
+                          background: 'rgba(200,164,92,0.85)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          <span style={{ fontSize: 9, color: '#000', marginLeft: 2 }}>▶</span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {/* Image thumbnails */}
+                  {allImages.map((img, i) => {
+                    const isActive = !showVideo && img === displayImage
+                    return (
+                      <motion.div
+                        key={i}
+                        onClick={() => { setSelectedImage(img); setShowVideo(false) }}
+                        whileHover={{ y: -4, scale: 1.06 }}
+                        whileTap={{ scale: 0.96 }}
+                        style={{
+                          width: 'clamp(60px, 8vw, 84px)',
+                          aspectRatio: '3/4',
+                          flexShrink: 0,
+                          borderRadius: '6px',
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                          border: isActive ? '2px solid #c8a45c' : '1px solid rgba(255,255,255,0.1)',
+                          boxShadow: isActive ? '0 0 12px rgba(200,164,92,0.45)' : 'none',
+                          transition: 'border 0.2s, box-shadow 0.2s',
+                          opacity: isActive ? 1 : 0.65,
+                        }}
+                      >
+                        <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      </motion.div>
+                    )
+                  })}
+                </motion.div>
+              )}
             </motion.div>
 
             <motion.div
@@ -205,26 +327,7 @@ export default function ProductDetailPage({ product, onBack } = {}) {
                     padding: '0 14px',
                   }}
                 >
-                  Buy with shop
-                </button>
-
-                <button
-                  onClick={() => toggleWishlist(activeProduct.id, activeProduct.name)}
-                  style={{
-                    minHeight: '54px',
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#f5f0e8',
-                    fontSize: '14px',
-                    cursor: 'pointer',
-                    padding: 0,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                  }}
-                >
-                  {wished ? <RiHeartFill style={{ color: '#c8a45c' }} /> : <RiHeartLine />}
-                  ADD TO WISHLIST ({wished ? 1 : 0})
+                  Buy Now
                 </button>
               </div>
 

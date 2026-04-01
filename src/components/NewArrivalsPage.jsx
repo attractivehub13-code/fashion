@@ -4,6 +4,7 @@ import { RiArrowLeftLine, RiHeartLine, RiHeartFill, RiShoppingBagLine, RiStarFil
 import useStore from '../store/useStore'
 import { featuredProducts, newArrivals } from '../data/products'
 import Footer from './Footer'
+import WatermarkOverlay from './WatermarkOverlay'
 
 const allProducts = [...newArrivals, ...featuredProducts]
 const filters = ['All', 'Men', 'Women', 'Kids']
@@ -172,7 +173,9 @@ function ProductCard({ p, i }) {
 export default function NewArrivalsPage() {
   const { closePage } = useStore()
   const [filter, setFilter] = useState('All')
+  const [showWatermark, setShowWatermark] = useState(false)
   const scrollRef = useRef(null)
+  const heroRef = useRef(null)
 
   const filtered = filter === 'All' ? allProducts : allProducts.filter(p => p.category === filter)
 
@@ -183,6 +186,26 @@ export default function NewArrivalsPage() {
       scrollRef.current.focus({ preventScroll: true })
     }
     return () => { document.body.style.overflow = '' }
+  }, [])
+
+  useEffect(() => {
+    const container = scrollRef.current
+    if (!container) return undefined
+
+    const updateWatermark = () => {
+      const heroHeight = heroRef.current?.offsetHeight ?? 0
+      const revealPoint = Math.max(heroHeight - 120, 160)
+      setShowWatermark(container.scrollTop > revealPoint)
+    }
+
+    updateWatermark()
+    container.addEventListener('scroll', updateWatermark, { passive: true })
+    window.addEventListener('resize', updateWatermark)
+
+    return () => {
+      container.removeEventListener('scroll', updateWatermark)
+      window.removeEventListener('resize', updateWatermark)
+    }
   }, [])
 
   return (
@@ -196,6 +219,7 @@ export default function NewArrivalsPage() {
         tabIndex={-1}
         style={{ outline: 'none', overscrollBehavior: 'contain' }}
       >
+        <WatermarkOverlay visible={showWatermark} />
         {/* Header */}
         <div className="sticky top-0 z-10 bg-[#030303]/95 backdrop-blur-md border-b border-white/5">
           <div className="max-w-[1400px] mx-auto px-6 md:px-10 h-[56px] flex items-center justify-between">
@@ -211,7 +235,7 @@ export default function NewArrivalsPage() {
 
         <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-12">
           {/* Hero heading */}
-          <div className="text-center mb-14">
+          <div ref={heroRef} className="text-center mb-14">
             <p className="text-xs tracking-[0.4em] uppercase font-sans mb-4" style={{ color: accent }}>Fresh Drops</p>
             <h1 className="font-display text-5xl md:text-7xl font-light text-[#f5f0e8] leading-tight">
               New <span className="italic" style={{ color: accent }}>Arrivals</span>

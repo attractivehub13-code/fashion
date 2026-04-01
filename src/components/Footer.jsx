@@ -1,54 +1,63 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import {
-  RiInstagramLine, RiTwitterXLine, RiFacebookCircleLine,
-  RiPinterestLine, RiYoutubeLine, RiArrowUpLine,
+  RiInstagramLine, RiFacebookCircleLine, RiArrowUpLine,
 } from 'react-icons/ri'
 
+import useStore from '../store/useStore'
+
 const footerLinks = {
-  Company:    [
-    { label:'About Us',       id:'about' },
-    { label:'Careers',        id:'contact' },
-    { label:'Press',          id:'about' },
-    { label:'Sustainability', id:'about' },
-    { label:'Investors',      id:'contact' },
-  ],
   Shop:       [
-    { label:'New Arrivals',   id:'new-arrivals' },
-    { label:'Best Sellers',   id:'featured' },
-    { label:'Sale',           id:'featured' },
-    { label:'Gift Cards',     id:'contact' },
-    { label:'Lookbook',       id:'new-arrivals' },
+    { label:'New Arrivals',   id:'new-arrivals', type:'page' },
+    { label:'Best Sellers',   id:'featured', type:'scroll' },
+    { label:'Sale',           id:'featured', type:'scroll' },
   ],
   Categories: [
-    { label:'Men',            id:'categories' },
-    { label:'Women',          id:'categories' },
-    { label:'Kids',           id:'categories' },
-    { label:'Shoes',          id:'categories' },
-    { label:'Accessories',    id:'categories' },
+    { label:'Men',            id:'Men', type:'category' },
+    { label:'Women',          id:'Women', type:'category' },
+    { label:'Kids',           id:'Kids', type:'category' },
   ],
-  Support:    [
-    { label:'FAQs',           id:'contact' },
-    { label:'Shipping Info',  id:'contact' },
-    { label:'Returns',        id:'contact' },
-    { label:'Size Guide',     id:'featured' },
-    { label:'Contact Us',     id:'contact' },
+  Info:       [
+    { label:'Disclaimer',            id:'disclaimer', type:'page' },
+    { label:'Privacy Policy',        id:'privacy', type:'page' },
+    { label:'Terms and Conditions',  id:'terms', type:'page' },
+    { label:'About Us',              id:'about',   type:'page' },
+    { label:'Contact Us',            id:'contact', type:'page' },
   ],
 }
 
-const scrollTo = (id) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-
 const socials = [
-  { Icon: RiInstagramLine,     href: '#', label: 'Instagram' },
-  { Icon: RiTwitterXLine,      href: '#', label: 'X / Twitter' },
-  { Icon: RiFacebookCircleLine,href: '#', label: 'Facebook' },
-  { Icon: RiPinterestLine,     href: '#', label: 'Pinterest' },
-  { Icon: RiYoutubeLine,       href: '#', label: 'YouTube' },
+  { Icon: RiInstagramLine,      href: 'https://www.instagram.com/', label: 'Instagram' },
+  { Icon: RiFacebookCircleLine, href: 'https://www.facebook.com/',  label: 'Facebook' },
 ]
 
 export default function Footer() {
+  const { setCategory, closeCategory, setPage, closePage, closeProduct } = useStore()
   const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+
+  const navigate = (id, type) => {
+    closeProduct()
+    if (type === 'category') {
+      closePage()
+      setCategory(id)
+      window.scrollTo({ top: 0 })
+      return
+    }
+    if (type === 'page') {
+      closeCategory()
+      setPage(id)
+      window.scrollTo({ top: 0 })
+      return
+    }
+    if (type === 'scroll') {
+      closeCategory()
+      closePage()
+      setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 100)
+      return
+    }
+  }
 
   return (
     <footer className="bg-[#030303] border-t border-white/5">
@@ -59,7 +68,7 @@ export default function Footer() {
       <div className="max-w-[1400px] mx-auto px-6 pt-20 pb-10">
 
         {/* Main grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-10 mb-16">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-10 mb-16">
 
           {/* Brand column */}
           <div className="col-span-2">
@@ -74,7 +83,7 @@ export default function Footer() {
             {/* Social icons */}
             <div className="flex gap-3">
               {socials.map(({ Icon, href, label }) => (
-                <motion.a key={label} href={href} aria-label={label}
+                <motion.a key={label} href={href} aria-label={label} target="_blank" rel="noreferrer"
                   whileHover={{ y: -4, color: '#c8a45c' }} whileTap={{ scale: 0.88 }}
                   className="w-9 h-9 border border-white/10 flex items-center justify-center text-[#f5f0e8]/50 text-base hover:border-[#c8a45c]/40 transition-colors duration-300">
                   <Icon />
@@ -90,12 +99,12 @@ export default function Footer() {
                 {section}
               </h4>
               <ul className="flex flex-col gap-3">
-                {links.map(({ label, id }) => (
+                {links.map(({ label, id, type }) => (
                   <li key={label}>
                     <motion.button
-                      onClick={() => scrollTo(id)}
+                      onClick={() => navigate(id, type)}
                       whileHover={{ x: 4, color: '#c8a45c' }}
-                      className="text-[#f5f0e8]/40 hover:text-[#c8a45c] text-sm font-sans transition-colors duration-300 inline-block">
+                      className="text-[#f5f0e8]/40 hover:text-[#c8a45c] text-sm font-sans transition-colors duration-300 inline-block text-left">
                       {label}
                     </motion.button>
                   </li>
@@ -122,8 +131,8 @@ export default function Footer() {
           </div>
 
           <div className="flex items-center gap-6 text-[#f5f0e8]/25 text-xs font-sans">
-            <a href="#" className="hover:text-[#c8a45c] transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-[#c8a45c] transition-colors">Terms of Service</a>
+            <button onClick={() => navigate('privacy', 'page')} className="hover:text-[#c8a45c] transition-colors">Privacy Policy</button>
+            <button onClick={() => navigate('terms', 'page')} className="hover:text-[#c8a45c] transition-colors">Terms of Service</button>
           </div>
         </div>
       </div>
@@ -133,7 +142,7 @@ export default function Footer() {
         onClick={scrollTop}
         whileHover={{ scale: 1.1, backgroundColor: '#c8a45c', color: '#030303' }}
         whileTap={{ scale: 0.92 }}
-        className="fixed bottom-8 right-8 w-11 h-11 bg-[#0a0a0a] border border-[#c8a45c]/30 text-[#c8a45c] flex items-center justify-center z-30 transition-all duration-300 shadow-[0_4px_24px_rgba(0,0,0,0.5)]"
+        className="fixed bottom-4 right-4 md:bottom-8 md:right-8 w-10 h-10 md:w-11 md:h-11 bg-[#0a0a0a] border border-[#c8a45c]/30 text-[#c8a45c] flex items-center justify-center z-30 transition-all duration-300 shadow-[0_4px_24px_rgba(0,0,0,0.5)]"
       >
         <RiArrowUpLine className="text-lg" />
       </motion.button>

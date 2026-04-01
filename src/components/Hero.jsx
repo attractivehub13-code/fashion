@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { RiArrowRightLine, RiPlayCircleLine } from 'react-icons/ri'
+import { RiArrowRightLine } from 'react-icons/ri'
+import useStore from '../store/useStore'
 
 const scrollToSection = (id) => {
   const target = document.getElementById(id)
@@ -21,6 +22,7 @@ const fadeUp = (delay = 0) => ({
 export default function Hero() {
   const scrollRef = useRef(null)
   const [videoError, setVideoError] = useState(false)
+  const { setPage, closeCategory } = useStore()
 
   useEffect(() => {
     const el = scrollRef.current
@@ -123,40 +125,32 @@ export default function Hero() {
 
         {/* CTA buttons */}
         <motion.div {...fadeUp(0.75)} initial={false} className="relative z-30 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4 mb-10 sm:mb-16">
-          <motion.a
-            href="#featured"
+          <motion.button
+            type="button"
             whileHover={{ scale: 1.04, boxShadow: '0 12px 40px rgba(200,164,92,0.5)' }}
             whileTap={{ scale: 0.96 }}
-            onClick={(e) => {
-              e.preventDefault()
-              scrollToSection('featured')
+            onClick={() => {
+              closeCategory()
+              setPage('new-arrivals')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
-            className="gold-btn relative z-30 w-full sm:w-auto justify-center pointer-events-auto"
+            className="gold-btn relative z-30 inline-flex w-auto justify-center pointer-events-auto px-6 py-3 text-xs sm:px-7"
           >
             Shop Now <RiArrowRightLine className="text-lg" />
-          </motion.a>
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => scrollToSection('new-arrivals')}
-            className="relative z-30 flex items-center justify-center gap-2 text-white/80 hover:text-white text-xs sm:text-sm tracking-wider uppercase font-sans transition-colors duration-300 w-full sm:w-auto pointer-events-auto"
-            style={{ textShadow: '0 1px 6px rgba(0,0,0,0.8)' }}
-          >
-            <RiPlayCircleLine className="text-2xl text-[#c8a45c]" /> Watch Lookbook
           </motion.button>
         </motion.div>
 
         {/* Stats row */}
-        <motion.div {...fadeUp(0.9)} initial={false} className="hidden md:flex items-center gap-10">
+        <motion.div {...fadeUp(0.9)} initial={false} className="flex items-center flex-wrap gap-6 sm:gap-10 mt-6 md:mt-0">
           {[
             { num: '500+', label: 'Collections' },
             { num: '120K', label: 'Happy Clients' },
             { num: '4.9★', label: 'Avg Rating' },
           ].map(({ num, label }) => (
             <div key={label} className="flex flex-col">
-              <span className="font-display text-2xl font-semibold text-[#c8a45c]"
+              <span className="font-display text-xl sm:text-2xl font-semibold text-[#c8a45c]"
                 style={{ textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>{num}</span>
-              <span className="text-white/60 text-[11px] tracking-widest uppercase font-sans">{label}</span>
+              <span className="text-white/60 text-[9px] sm:text-[11px] tracking-widest uppercase font-sans">{label}</span>
             </div>
           ))}
         </motion.div>

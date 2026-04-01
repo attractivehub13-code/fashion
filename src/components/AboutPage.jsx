@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RiArrowLeftLine } from 'react-icons/ri'
 import useStore from '../store/useStore'
 import Footer from './Footer'
+import WatermarkOverlay from './WatermarkOverlay'
 
 const accent = '#c8a45c'
 
@@ -50,6 +51,8 @@ const fadeSide = (x = 30, delay = 0) => ({
 export default function AboutPage() {
   const { closePage } = useStore()
   const scrollRef = useRef(null)
+  const heroRef = useRef(null)
+  const [showWatermark, setShowWatermark] = useState(false)
 
   useEffect(() => {
     document.body.style.overflow = 'hidden'
@@ -58,6 +61,26 @@ export default function AboutPage() {
       scrollRef.current.focus({ preventScroll: true })
     }
     return () => { document.body.style.overflow = '' }
+  }, [])
+
+  useEffect(() => {
+    const container = scrollRef.current
+    if (!container) return undefined
+
+    const updateWatermark = () => {
+      const heroHeight = heroRef.current?.offsetHeight ?? 0
+      const revealPoint = Math.max(heroHeight - 120, 220)
+      setShowWatermark(container.scrollTop > revealPoint)
+    }
+
+    updateWatermark()
+    container.addEventListener('scroll', updateWatermark, { passive: true })
+    window.addEventListener('resize', updateWatermark)
+
+    return () => {
+      container.removeEventListener('scroll', updateWatermark)
+      window.removeEventListener('resize', updateWatermark)
+    }
   }, [])
 
   return (
@@ -71,6 +94,7 @@ export default function AboutPage() {
         tabIndex={-1}
         style={{ outline: 'none', overscrollBehavior: 'contain' }}
       >
+        <WatermarkOverlay visible={showWatermark} />
         {/* Sticky top bar */}
         <div className="sticky top-0 z-10 bg-[#030303]/95 backdrop-blur-md border-b border-white/5">
           <div className="max-w-[1400px] mx-auto px-6 md:px-10 h-[56px] flex items-center justify-between">
@@ -85,7 +109,7 @@ export default function AboutPage() {
         </div>
 
         {/* Hero */}
-        <div className="relative overflow-hidden border-b border-white/5" style={{ minHeight: '72vh', display: 'flex', alignItems: 'center' }}>
+        <div ref={heroRef} className="relative overflow-hidden border-b border-white/5" style={{ minHeight: '72vh', display: 'flex', alignItems: 'center' }}>
           <div className="absolute inset-0">
             <motion.img
               src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=1400&q=80"
@@ -152,7 +176,7 @@ export default function AboutPage() {
         </div>
 
         {/* Story */}
-        <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-6 md:py-8">
+        <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-8 md:py-10">
           <motion.div
             {...fadeUp(0)}
             className="relative overflow-hidden"
@@ -223,7 +247,7 @@ export default function AboutPage() {
             <h2 className="font-display text-4xl md:text-5xl font-light text-[#f5f0e8]">Our <span className="italic" style={{ color: accent }}>Values</span></h2>
             <div className="w-24 h-px mx-auto mt-6" style={{ background: 'linear-gradient(90deg, rgba(200,164,92,0.06), #c8a45c, rgba(200,164,92,0.06))' }} />
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
             {values.map((v, i) => (
               <motion.div
                 key={v.title}
@@ -251,7 +275,7 @@ export default function AboutPage() {
         {/* Stats */}
         <div className="border-y border-white/5 bg-[#0a0a0a] py-8 md:py-10 mt-4">
           <div className="max-w-[1400px] mx-auto px-6 md:px-10">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 text-center">
               {[
                 { num: '455+', label: 'Premium Products' },
                 { num: '12K+', label: 'Happy Customers' },
@@ -274,12 +298,12 @@ export default function AboutPage() {
             <h2 className="font-display text-4xl md:text-5xl font-light text-[#f5f0e8]">Meet the <span className="italic" style={{ color: accent }}>Team</span></h2>
             <div className="w-24 h-px mx-auto mt-5" style={{ background: 'linear-gradient(90deg, rgba(200,164,92,0.06), #c8a45c, rgba(200,164,92,0.06))' }} />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-14">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 md:gap-14">
             {team.map((member, i) => (
               <motion.div
                 key={member.name}
                 {...fadeUp(i * 0.12)}
-                className="flex flex-col items-center text-center group"
+                className="flex flex-col items-center text-center group bg-[#0a0a0a] border border-white/5 p-6 md:p-8"
                 whileHover={{ y: -6 }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               >

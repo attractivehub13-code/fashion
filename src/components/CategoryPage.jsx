@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   RiArrowLeftLine,
@@ -7,15 +7,16 @@ import {
 import useStore from '../store/useStore'
 import { featuredProducts, newArrivals } from '../data/products'
 import Footer from './Footer'
+import WatermarkOverlay from './WatermarkOverlay'
 
 const allProducts = [...featuredProducts, ...newArrivals]
 const MEN_HERO_VIDEO = '/@fs/C:/Users/Dell/Downloads/WhatsApp%20Video%202026-03-30%20at%204.48.17%20PM.mp4'
 const PRODUCT_IMAGE_FALLBACK = 'https://images.unsplash.com/photo-1617137968427-85924c800a22?w=600&q=80'
 
 const CATEGORY_FILTERS = {
-  Men:   ['All', 'Trending', 'Oversized T-Shirts', 'Shirts', 'Polos', 'Hoodies', 'Jackets', 'Men Pants', 'Men Jeans', 'Men Joggers'],
-  Women: ['All', 'Trending', 'Dresses', 'Tops', 'Blouses', 'Blazers', 'Women Pants', 'Skirts', 'Night Wear'],
-  Kids:  ['All', 'Trending', 'T-Shirts', 'Shorts', 'Dresses', 'Hoodies', 'Jackets', 'School Wear'],
+  Men: ['All', 'Shirts', 'Hoodies'],
+  Women: ['All', 'Tops', 'Formal'],
+  Kids: ['All', 'T-Shirts', 'Shorts'],
 }
 
 // Hero slide data per category
@@ -60,19 +61,35 @@ const CATEGORY_SLIDES = {
 const MEN_SLIDES = [CATEGORY_SLIDES.Men]
 
 const MEN_LOOKS = [
-  { src: '/men-look-1.png', label: 'Street Casual' },
-  { src: '/men-look-2.png', label: 'Smart Formal' },
-  { src: '/men-look-3.png', label: 'Premium Suit' },
-  { src: '/men-look-4.png', label: 'Dark Edge' },
-  { src: '/men-look-5.png', label: 'Clean Minimal' },
+  { src: '/men-look-1.png', label: 'Party Suit', video: '/videos/street-casual.mp4' },
+  { src: '/men-look-2.png', label: 'Polo Set', video: '/videos/smart-formal.mp4' },
+  { src: '/men-look-3.png', label: 'Linen Shirt', video: '/videos/premium-suit.mp4' },
+  { src: '/men-look-4.png', label: 'Dark Denim', video: '/videos/dark-edge.mp4' },
+  { src: '/men-look-5.png', label: 'Oversized Tee', video: '/videos/clean-minimal.mp4' },
+]
+
+const WOMEN_LOOKS = [
+  { src: '/women-hero-1.png', label: 'Evening Dress',   video: '/women-hero-1.mp4' },
+  { src: '/women-hero-2.png', label: 'Urban Blazer',    video: '/women-hero-2.mp4' },
+  { src: '/women-hero-3.png', label: 'Classic Top',     video: '/women-hero-3.mp4' },
+  { src: '/women-hero-4.png', label: 'Casual Top',      video: '/women-hero-4.mp4' },
+  { src: '/women-hero-center.png', label: 'Formal Shirt', video: '/women-formal-hover.mp4' },
+]
+
+const KIDS_LOOKS = [
+  { src: '/kids-hero-1.png', label: 'Printed T-Shirt', video: '/kids-hero-1.mp4' },
+  { src: '/kids-hero-2.png', label: 'Denim Dungaree',  video: '/kids-hero-2.mp4' },
+  { src: '/kids-hero-3.png', label: 'Casual Frock',    video: '/kids-hero-3.mp4' },
+  { src: '/kids-hero-4.png', label: 'Smart Kidswear',  video: '/kids-hero-4.mp4' },
+  { src: '/kids-hero-5.png', label: 'Weekend Outfit',  video: '/kids-hero-5.mp4' },
 ]
 
 const FAN_CONFIG = [
   { rotate: -22, tx: -210, ty: 28, z: 1 },
   { rotate: -11, tx: -105, ty: 12, z: 2 },
-  { rotate:   0, tx:    0, ty:  0, z: 3 },
-  { rotate:  11, tx:  105, ty: 12, z: 2 },
-  { rotate:  22, tx:  210, ty: 28, z: 1 },
+  { rotate: 0, tx: 0, ty: 0, z: 3 },
+  { rotate: 11, tx: 105, ty: 12, z: 2 },
+  { rotate: 22, tx: 210, ty: 28, z: 1 },
 ]
 
 function MenLookbook() {
@@ -105,8 +122,8 @@ function MenLookbook() {
 
       {/* Fan card area */}
       <div
-      className="relative flex items-end justify-center overflow-x-hidden"
-      style={{ height: 420, width: '100%', maxWidth: 900, perspective: '1200px' }}
+        className="relative flex items-end justify-center overflow-x-hidden"
+        style={{ height: 420, width: '100%', maxWidth: 900, perspective: '1200px' }}
         onMouseEnter={() => setSectionHovered(true)}
         onMouseLeave={() => { setSectionHovered(false); setHoveredIdx(null) }}
       >
@@ -217,55 +234,244 @@ function MenLookbook() {
   )
 }
 
-// Relative-position → fan config mapping (index 0=leftmost, 4=rightmost)
-const REL_FAN = [
-  { rotate: -22, tx: -270, ty: 48, scale: 0.88, z: 1 },
-  { rotate: -11, tx: -135, ty: 20, scale: 0.94, z: 2 },
-  { rotate:   0, tx:    0, ty:  0, scale: 1.00, z: 5 },
-  { rotate:  11, tx:  135, ty: 20, scale: 0.94, z: 2 },
-  { rotate:  22, tx:  270, ty: 48, scale: 0.88, z: 1 },
-]
-
-const CARD_W = 185
-const CARD_H = 270
-const TOTAL  = MEN_LOOKS.length  // 5
-
-function HeroFanCards() {
+function HeroFanCards({ vp }) {
   const [activeIdx, setActiveIdx] = useState(2)
-  const [paused,    setPaused]    = useState(false)
+  const [hoveredCardIdx, setHoveredCardIdx] = useState(null)
+  const { setOpenProduct, openCategory } = useStore()
+  const advanceTimerRef = useRef(null)
 
-  // Auto-cycle every 2s, pause on hover
+  const currentLooks = openCategory === 'Women' ? WOMEN_LOOKS : openCategory === 'Kids' ? KIDS_LOOKS : MEN_LOOKS
+
+  const isMob = vp < 768
+
+  const CARD_W = isMob ? Math.max(136, Math.min(vp - 96, 182)) : 250
+  const CARD_H = isMob ? Math.round(CARD_W * 1.45) : 360
+  const HERO_HEIGHT = isMob ? CARD_H + 72 : 540
+  const TOTAL = currentLooks.length
+
+  const clearAdvanceTimer = useCallback(() => {
+    if (advanceTimerRef.current) {
+      window.clearTimeout(advanceTimerRef.current)
+      advanceTimerRef.current = null
+    }
+  }, [])
+
+  const advanceToNext = useCallback(() => {
+    setActiveIdx((prev) => (prev + 1) % TOTAL)
+  }, [TOTAL])
+
+  const scheduleAdvance = useCallback((durationMs) => {
+    clearAdvanceTimer()
+    advanceTimerRef.current = window.setTimeout(() => {
+      advanceToNext()
+    }, durationMs)
+  }, [advanceToNext, clearAdvanceTimer])
+
+  const handleActiveVideoReady = useCallback((event) => {
+    const duration = event.currentTarget.duration
+    if (Number.isFinite(duration) && duration > 0) {
+      scheduleAdvance(Math.round(duration * 1000))
+    } else {
+      scheduleAdvance(2000)
+    }
+  }, [scheduleAdvance])
+
   useEffect(() => {
-    if (paused) return
-    const timer = setInterval(() => {
-      setActiveIdx(prev => (prev + 1) % TOTAL)
-    }, 2000)
-    return () => clearInterval(timer)
-  }, [paused])
+    if (TOTAL <= 1) return undefined
 
-  // Also restart cycle when manually clicked (reset timer)
+    const activeLook = currentLooks[activeIdx] || currentLooks[0]
+    if (!activeLook?.video) {
+      scheduleAdvance(2000)
+    }
+
+    return () => clearAdvanceTimer()
+  }, [activeIdx, clearAdvanceTimer, currentLooks, scheduleAdvance, TOTAL])
+
+  const REL_FAN = isMob ? [
+    { rotate: -20, tx: -Math.round(CARD_W * 0.72), ty: 24, scale: 0.8, z: 1 },
+    { rotate: -10, tx: -Math.round(CARD_W * 0.34), ty: 10, scale: 0.9, z: 2 },
+    { rotate: 0, tx: 0, ty: 0, scale: 1.00, z: 5 },
+    { rotate: 10, tx: Math.round(CARD_W * 0.34), ty: 10, scale: 0.9, z: 2 },
+    { rotate: 20, tx: Math.round(CARD_W * 0.72), ty: 24, scale: 0.8, z: 1 },
+  ] : [
+    { rotate: -22, tx: -340, ty: 60, scale: 0.88, z: 1 },
+    { rotate: -11, tx: -170, ty: 25, scale: 0.94, z: 2 },
+    { rotate: 0, tx: 0, ty: 0, scale: 1.00, z: 5 },
+    { rotate: 11, tx: 170, ty: 25, scale: 0.94, z: 2 },
+    { rotate: 22, tx: 340, ty: 60, scale: 0.88, z: 1 },
+  ]
+
   const handleCardClick = (i) => {
     setActiveIdx(i)
-    setPaused(false)
+  }
+
+  const handleDoubleClick = (look) => {
+    // Collect all looks images for the small gallery below
+    const thumbs = currentLooks.map(l => l.src)
+    setOpenProduct({
+      id: `hero-${look.label.replace(/\s+/g, '-').toLowerCase()}`,
+      name: look.label,
+      category: openCategory || 'Collection',
+      price: 18500,
+      oldPrice: 24000,
+      image: look.src,
+      video: look.video,
+      images: thumbs,
+    })
+  }
+
+  if (isMob) {
+    const activeLook = currentLooks[activeIdx] || currentLooks[0]
+
+    return (
+      <div
+        className="w-full"
+        style={{ marginTop: 12 }}
+      >
+        <div className="flex justify-center">
+          <motion.div
+            key={activeLook.label}
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+            onClick={() => handleDoubleClick(activeLook)}
+            style={{
+              width: Math.min(vp - 32, 230),
+              cursor: 'pointer',
+            }}
+          >
+            <div
+              style={{
+                position: 'relative',
+                borderRadius: 22,
+                padding: 3,
+                background: 'linear-gradient(135deg,#e8e0d0 0%,#f5f0e8 50%,#e0d5c0 100%)',
+                boxShadow: '0 18px 50px rgba(0,0,0,0.52), 0 0 0 1.5px rgba(200,164,92,0.5)',
+              }}
+            >
+              <div style={{ position: 'relative', borderRadius: 19, overflow: 'hidden', aspectRatio: '3 / 4', background: '#0d0d0d' }}>
+                {activeLook.video && (
+                  <video
+                    key={`mobile-video-${activeIdx}`}
+                    src={activeLook.video}
+                    autoPlay
+                    muted
+                    playsInline
+                    poster={activeLook.src}
+                    onLoadedMetadata={handleActiveVideoReady}
+                    onEnded={advanceToNext}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      objectPosition: 'top center',
+                      zIndex: 1,
+                    }}
+                  />
+                )}
+                <img
+                  src={activeLook.src}
+                  alt={activeLook.label}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    opacity: activeLook.video ? 0.16 : 1,
+                    zIndex: 2,
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'linear-gradient(180deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.08) 55%, rgba(0,0,0,0.84) 100%)',
+                    zIndex: 3,
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 12,
+                    left: 12,
+                    zIndex: 5,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <p style={{
+                    margin: 0,
+                    color: '#f5e9c8',
+                    fontSize: 9,
+                    letterSpacing: '0.16em',
+                    textTransform: 'uppercase',
+                    textAlign: 'center',
+                    background: 'rgba(0,0,0,0.55)',
+                    border: '1px solid rgba(200,164,92,0.45)',
+                    borderRadius: 999,
+                    padding: '6px 10px',
+                    backdropFilter: 'blur(6px)',
+                  }}>
+                    {activeLook.label}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        <div className="flex justify-center gap-2 mt-4">
+          {currentLooks.map((look, i) => (
+            <button
+              key={look.label}
+              onClick={() => handleCardClick(i)}
+              style={{
+                width: i === activeIdx ? 24 : 7,
+                height: 7,
+                borderRadius: 999,
+                border: 'none',
+                cursor: 'pointer',
+                background: i === activeIdx ? '#c8a45c' : 'rgba(255,255,255,0.28)',
+                transition: 'all 0.2s ease',
+              }}
+              aria-label={`Show ${look.label}`}
+            />
+          ))}
+        </div>
+      </div>
+    )
   }
 
   return (
     <div
       className="relative flex-shrink-0"
-      style={{ width: 860, height: 410, overflow: 'visible' }}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      style={{
+        width: isMob ? '100%' : 1040,
+        height: HERO_HEIGHT,
+        overflow: 'hidden',
+        marginTop: isMob ? 18 : 36,
+        paddingInline: isMob ? 12 : 0,
+      }}
     >
-      {MEN_LOOKS.map((look, i) => {
-        const relPos   = ((i - activeIdx + TOTAL + Math.floor(TOTAL / 2)) % TOTAL) - Math.floor(TOTAL / 2)
-        const posIdx   = relPos + 2
-        const cfg      = REL_FAN[posIdx]
+      {currentLooks.map((look, i) => {
+        const relPos = ((i - activeIdx + TOTAL + Math.floor(TOTAL / 2)) % TOTAL) - Math.floor(TOTAL / 2)
+        const posIdx = relPos + 2
+        const cfg = REL_FAN[posIdx]
         const isActive = relPos === 0
+        const isHovered = hoveredCardIdx === i
 
         return (
           <motion.div
             key={i}
-            onClick={() => handleCardClick(i)}
+            onClick={() => {
+              if (isActive) handleDoubleClick(look)
+              else handleCardClick(i)
+            }}
+            onMouseEnter={() => setHoveredCardIdx(i)}
+            onMouseLeave={() => setHoveredCardIdx(null)}
             initial={{ opacity: 0, y: 100, rotate: cfg.rotate * 2.5, scale: 0.5 }}
             animate={{
               opacity: 1,
@@ -277,15 +483,15 @@ function HeroFanCards() {
             }}
             transition={{
               opacity: { duration: 0.6, delay: i * 0.08 },
-              x:      { type: 'spring', stiffness: 160, damping: 18, mass: 0.9 },
-              y:      { type: 'spring', stiffness: 160, damping: 18, mass: 0.9 },
+              x: { type: 'spring', stiffness: 160, damping: 18, mass: 0.9 },
+              y: { type: 'spring', stiffness: 160, damping: 18, mass: 0.9 },
               rotate: { type: 'spring', stiffness: 160, damping: 18, mass: 0.9 },
-              scale:  { type: 'spring', stiffness: 200, damping: 16, mass: 0.8 },
+              scale: { type: 'spring', stiffness: 200, damping: 16, mass: 0.8 },
               zIndex: { duration: 0 },
             }}
             style={{
               position: 'absolute',
-              bottom: 0,
+              bottom: isMob ? 8 : 60,
               left: '50%',
               marginLeft: -(CARD_W / 2),
               width: CARD_W,
@@ -299,7 +505,7 @@ function HeroFanCards() {
               <motion.div
                 animate={{
                   opacity: [0.55, 0.9, 0.55],
-                  scale:   [1, 1.08, 1],
+                  scale: [1, 1.08, 1],
                 }}
                 transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                 style={{
@@ -335,16 +541,50 @@ function HeroFanCards() {
                 padding: 3,
               }}
             >
-              <div style={{ width:'100%', height:'100%', borderRadius: 19, overflow:'hidden', position:'relative' }}>
-                {/* key changes when this card becomes active → triggers zoom-in animation */}
+              <div style={{ width: '100%', height: '100%', borderRadius: 19, overflow: 'hidden', position: 'relative' }}>
+                {/* Video Layer (Bottom) */}
+                {look.video && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: isActive ? 1 : 0 }}
+                    transition={{ duration: 0.8, delay: isActive ? 0.2 : 0 }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      zIndex: 1,
+                      pointerEvents: 'none'
+                    }}
+                  >
+                    <video
+                      key={`desktop-video-${i}-${isActive ? activeIdx : 'idle'}`}
+                      src={look.video}
+                      autoPlay={isActive}
+                      muted
+                      playsInline
+                      poster={look.src}
+                      onLoadedMetadata={isActive ? handleActiveVideoReady : undefined}
+                      onEnded={isActive ? advanceToNext : undefined}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        objectPosition: 'top center',
+                        display: 'block',
+                      zIndex: 1,
+                      }}
+                    />
+                  </motion.div>
+                )}
+
+                {/* Image Layer (Top) */}
                 <motion.img
                   key={isActive ? `active-${i}` : `idle-${i}`}
                   src={look.src}
                   alt={look.label}
-                  initial={{ scale: isActive ? 1.22 : 1, opacity: isActive ? 0.7 : 1 }}
-                  animate={{ scale: 1, opacity: 1 }}
+                  initial={{ scale: isActive ? 1.22 : 1, opacity: isActive ? 0.85 : 1 }}
+                  animate={{ scale: 1, opacity: isActive ? (isMob ? 0.18 : isHovered ? 1 : 0) : 1 }}
                   transition={{
-                    scale:   { duration: 0.75, ease: [0.22, 1, 0.36, 1] },
+                    scale: { duration: 0.75, ease: [0.22, 1, 0.36, 1] },
                     opacity: { duration: 0.35, ease: 'easeOut' },
                   }}
                   style={{
@@ -353,6 +593,10 @@ function HeroFanCards() {
                     objectFit: 'cover',
                     objectPosition: 'top center',
                     display: 'block',
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 2,
+                    pointerEvents: 'none'
                   }}
                 />
 
@@ -374,22 +618,29 @@ function HeroFanCards() {
 
                 {/* label */}
                 <motion.div
-                  animate={{ opacity: isActive ? 1 : 0, y: isActive ? 0 : 10 }}
-                  transition={{ duration: 0.35 }}
+                  animate={{ opacity: isActive ? 1 : 0, y: 0 }}
+                  transition={{ duration: 0.2 }}
                   style={{
                     position: 'absolute',
-                    bottom: 0, left: 0, right: 0,
-                    padding: '12px 6px 9px',
-                    background: 'linear-gradient(transparent, rgba(0,0,0,0.82))',
+                    top: isMob ? 8 : 12,
+                    left: isMob ? 8 : 12,
+                    zIndex: 5,
+                    pointerEvents: 'none',
                   }}
                 >
                   <p style={{
                     color: '#f5e9c8',
-                    fontSize: 9,
-                    letterSpacing: '0.22em',
+                    fontSize: isMob ? 8 : 9,
+                    letterSpacing: isMob ? '0.14em' : '0.16em',
                     textTransform: 'uppercase',
                     textAlign: 'center',
                     fontFamily: 'sans-serif',
+                    margin: 0,
+                    background: 'rgba(0,0,0,0.58)',
+                    border: '1px solid rgba(200,164,92,0.5)',
+                    borderRadius: 999,
+                    padding: isMob ? '5px 8px' : '6px 10px',
+                    backdropFilter: 'blur(6px)',
                   }}>
                     {look.label}
                   </p>
@@ -403,18 +654,18 @@ function HeroFanCards() {
       {/* Progress dots */}
       <div style={{
         position: 'absolute',
-        bottom: -28,
+        bottom: 0,
         left: '50%',
         transform: 'translateX(-50%)',
         display: 'flex',
         gap: 7,
       }}>
-        {MEN_LOOKS.map((_, i) => (
+        {currentLooks.map((_, i) => (
           <motion.div
             key={i}
             onClick={() => handleCardClick(i)}
             animate={{
-              width:   i === activeIdx ? 22 : 6,
+              width: i === activeIdx ? 22 : 6,
               opacity: i === activeIdx ? 1 : 0.3,
               background: i === activeIdx ? '#c8a45c' : '#ffffff',
             }}
@@ -433,6 +684,8 @@ function ProductCard({ p, i }) {
   const [added, setAdded] = useState(false)
   const [tilt, setTilt] = useState({ x: 0, y: 0 })
   const [glow, setGlow] = useState({ x: 50, y: 50 })
+  const [hovered, setHovered] = useState(false)
+  const videoRef = React.useRef(null)
   const [isTouch] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches)
   const openProductPage = () => {
     setProduct(p)
@@ -468,8 +721,9 @@ function ProductCard({ p, i }) {
     >
       <motion.div
         onClick={openProductPage}
+        onMouseEnter={() => { if (p.hoverVideo) { setHovered(true); videoRef.current?.play() } }}
         onMouseMove={!isTouch ? handleMouseMove : undefined}
-        onMouseLeave={!isTouch ? resetTilt : undefined}
+        onMouseLeave={() => { if (p.hoverVideo) { setHovered(false); if(videoRef.current){ videoRef.current.pause(); videoRef.current.currentTime = 0 } }; if(!isTouch) resetTilt() }}
         onTouchMove={handleTouchMove}
         onTouchEnd={resetTilt}
         animate={{
@@ -523,6 +777,23 @@ function ProductCard({ p, i }) {
           }}
         />
         <div className="relative overflow-hidden aspect-[3/4]">
+          {/* Hover video overlay */}
+          {p.hoverVideo && (
+            <video
+              ref={videoRef}
+              src={p.hoverVideo}
+              muted
+              loop
+              playsInline
+              style={{
+                position: 'absolute', inset: 0, width: '100%', height: '100%',
+                objectFit: 'cover', zIndex: 3,
+                opacity: hovered ? 1 : 0,
+                transition: 'opacity 0.35s ease',
+                pointerEvents: 'none',
+              }}
+            />
+          )}
           <motion.img src={p.image} alt={p.name}
             className="w-full h-full object-cover"
             loading="lazy"
@@ -569,7 +840,7 @@ function ProductCard({ p, i }) {
               setTimeout(() => setAdded(false), 1800)
             }}
             className="absolute bottom-0 left-0 right-0 bg-[#c8a45c] text-[#030303] text-[11px] tracking-[0.2em] uppercase font-sans font-semibold py-3 flex items-center justify-center gap-2"
-            animate={{ opacity: (isTouch || tilt.x !== 0 || tilt.y !== 0) ? 1 : 0, y: (isTouch || tilt.x !== 0 || tilt.y !== 0) ? 0 : 12 }}
+            animate={{ opacity: (isTouch || hovered || tilt.x !== 0 || tilt.y !== 0) ? 1 : 0, y: (isTouch || hovered || tilt.x !== 0 || tilt.y !== 0) ? 0 : 12 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             whileTap={{ scale: 0.97 }}
           >
@@ -614,7 +885,9 @@ export default function CategoryPage() {
   const { openCategory, openProduct, closeCategory } = useStore()
   const [activeFilter, setActiveFilter] = React.useState('All')
   const [viewportWidth, setViewportWidth] = React.useState(typeof window !== 'undefined' ? window.innerWidth : 1200)
+  const [showWatermark, setShowWatermark] = React.useState(false)
   const scrollRef = React.useRef(null)
+  const heroRef = React.useRef(null)
 
   React.useEffect(() => {
     const update = () => setViewportWidth(window.innerWidth)
@@ -640,8 +913,29 @@ export default function CategoryPage() {
     if (openCategory && scrollRef.current) {
       scrollRef.current.scrollTop = 0
       scrollRef.current.focus({ preventScroll: true })
+      setShowWatermark(false)
     }
   }, [openCategory])
+
+  useEffect(() => {
+    if (!openCategory || !scrollRef.current) return undefined
+
+    const container = scrollRef.current
+    const updateWatermark = () => {
+      const heroHeight = heroRef.current?.offsetHeight ?? 0
+      const revealPoint = Math.max(heroHeight - 120, 220)
+      setShowWatermark(container.scrollTop > revealPoint)
+    }
+
+    updateWatermark()
+    container.addEventListener('scroll', updateWatermark, { passive: true })
+    window.addEventListener('resize', updateWatermark)
+
+    return () => {
+      container.removeEventListener('scroll', updateWatermark)
+      window.removeEventListener('resize', updateWatermark)
+    }
+  }, [openCategory, viewportWidth])
 
   const cur = CATEGORY_SLIDES[openCategory] || CATEGORY_SLIDES.Men
   const accent = cur.accent || '#c8a45c'
@@ -658,248 +952,16 @@ export default function CategoryPage() {
           tabIndex={-1}
           style={{ outline: 'none', overscrollBehavior: 'contain' }}
         >
-          {/* LUXURY GRID WATERMARK (Matching Home Page) */}
-          <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none opacity-[0.06]">
-            <div style={{
-              position: 'absolute',
-              top: '-60%', left: '-30%',
-              width: '160%', height: '220%',
-              transform: 'rotate(-15deg)',
-              display: 'flex', flexDirection: 'column', gap: '3.5rem',
-            }}>
-              {Array.from({ length: 18 }).map((_, r) => (
-                <div key={r} style={{ display: 'flex', gap: '4rem', paddingLeft: '2rem' }}>
-                  {Array.from({ length: 8 }).map((_, c) => (
-                    <span key={c} style={{
-                      fontFamily: 'Georgia,serif', fontSize: '1.15rem', fontWeight: '700',
-                      letterSpacing: '0.55em', color: 'rgba(255,255,255,0.05)',
-                      textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0,
-                      textShadow: '0 1px 2px rgba(0,0,0,0.5)',
-                    }}>
-                      TWISTWEAR
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
+          <WatermarkOverlay visible={showWatermark} />
 
           <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.03]"
             style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/dark-matter.png")' }} />
           {/* HERO */}
-          <div className="relative bg-[#0a0a0a] px-4 md:px-8 lg:px-12 py-10 overflow-hidden w-full">
+          <div ref={heroRef} className="relative bg-[#0a0a0a] px-4 md:px-8 lg:px-12 py-10 overflow-hidden w-full">
             <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row items-center gap-10">
-              {openCategory !== 'Men' && (
-              <div className="w-full max-w-[320px] md:w-[22%] aspect-[3/4] overflow-hidden rounded-lg bg-[#090909] mx-auto md:mx-0">
-                {cur.heroVideo ? (
-                  <video
-                    src={cur.heroVideo}
-                    poster={cur.hero}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <img src={cur.hero} className="w-full h-full object-cover" alt="hero" />
-                )}
+              <div className="w-full flex justify-center overflow-visible">
+                <HeroFanCards vp={viewportWidth} />
               </div>
-              )}
-              <motion.div
-                whileHover="hovered"
-                initial="rest"
-                className={`flex-1 max-w-[440px] text-center md:text-left${openCategory === 'Men' ? ' hidden' : ''}`}
-              >
-                <motion.p
-                  variants={{
-                    rest: { y: 0, opacity: 0.92, letterSpacing: '0.4em' },
-                    hovered: { y: -4, opacity: 1, letterSpacing: '0.46em' },
-                  }}
-                  transition={{ duration: 0.35, ease: 'easeOut' }}
-                  className="mb-5 text-xs tracking-[0.42em] uppercase"
-                  style={{ color: accent }}
-                >
-                  {openCategory} Collection
-                </motion.p>
-                <motion.h2
-                  variants={{
-                    rest: { y: 0, scale: 1 },
-                    hovered: { y: -6, scale: 1.015 },
-                  }}
-                  transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                  className="font-display text-[clamp(2.8rem,8.8vw,8.4rem)] font-light leading-[0.84] tracking-tight text-white"
-                  style={{ transformOrigin: 'left center' }}
-                >
-                  <motion.span
-                    variants={{
-                      rest: { x: 0, textShadow: '0 0 0 rgba(200,164,92,0)' },
-                      hovered: { x: 6, textShadow: '0 8px 30px rgba(255,255,255,0.14)' },
-                    }}
-                    transition={{ duration: 0.35, ease: 'easeOut' }}
-                    style={{ display: 'inline-block' }}
-                  >
-                    {cur.tagLeft}
-                  </motion.span>
-                  <br />
-                  <motion.span
-                    variants={{
-                      rest: { x: 0, textShadow: '0 0 0 rgba(200,164,92,0)' },
-                      hovered: { x: 12, textShadow: '0 10px 34px rgba(200,164,92,0.34)' },
-                    }}
-                    transition={{ duration: 0.42, ease: 'easeOut' }}
-                    style={{ display: 'inline-block', color: accent }}
-                  >
-                    {cur.tagRight}
-                  </motion.span>
-                </motion.h2>
-                <motion.div
-                  variants={{
-                    rest: { width: 0, opacity: 0 },
-                    hovered: { width: 140, opacity: 1 },
-                  }}
-                  transition={{ duration: 0.35, ease: 'easeOut' }}
-                  className="mt-4 h-[2px] bg-[#f5f0e8] mx-auto md:mx-0"
-                />
-                <motion.div
-                  variants={{
-                    rest: { width: 64, opacity: 0.9 },
-                    hovered: { width: 96, opacity: 1 },
-                  }}
-                  transition={{ duration: 0.35, ease: 'easeOut' }}
-                  className="my-7 h-[2px] mx-auto md:mx-0"
-                  style={{ background: accent }}
-                />
-              </motion.div>
-              {openCategory === 'Men' ? (
-                <div className="w-full flex justify-center overflow-hidden">
-                  <div style={{
-                    transform: `scale(${Math.min(1, (viewportWidth - 32) / 860)})`,
-                    transformOrigin: 'center bottom',
-                  }}>
-                    <HeroFanCards />
-                  </div>
-                </div>
-              ) : (
-              <div className="hidden md:flex gap-4 w-1/3" style={{ perspective: '1800px' }}>
-                {cur.images?.map((img, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{
-                      opacity: 0,
-                      y: 34,
-                      rotateY: i % 2 === 0 ? -95 : 95,
-                      rotateX: 16,
-                      scale: 0.88,
-                    }}
-                    animate={{
-                      opacity: 1,
-                      y: [34, 0, -10 - i * 2, 0],
-                      rotateY: [i % 2 === 0 ? -95 : 95, i % 2 === 0 ? 16 : -16, 0, i % 2 === 0 ? 8 : -8, 0],
-                      rotateX: [16, -8, 0, i % 2 === 0 ? -4 : 4, 0],
-                      scale: [0.88, 1.04, 1, 1.03, 1],
-                    }}
-                    transition={{
-                      opacity: { duration: 0.45, delay: 0.12 + i * 0.16, ease: 'easeOut' },
-                      y: { duration: 1.35, delay: 0.12 + i * 0.16, ease: [0.22, 1, 0.36, 1] },
-                      rotateY: { duration: 1.45, delay: 0.12 + i * 0.16, ease: [0.22, 1, 0.36, 1] },
-                      rotateX: { duration: 1.35, delay: 0.12 + i * 0.16, ease: [0.22, 1, 0.36, 1] },
-                      scale: { duration: 1.3, delay: 0.12 + i * 0.16, ease: [0.22, 1, 0.36, 1] },
-                    }}
-                    whileHover={{
-                      y: -14,
-                      rotateY: i % 2 === 0 ? 16 : -16,
-                      rotateX: i % 2 === 0 ? -10 : 10,
-                      scale: 1.08,
-                    }}
-                    className="flex-1 aspect-[3/4] overflow-hidden rounded-lg"
-                    style={{
-                      transformStyle: 'preserve-3d',
-                      boxShadow: '0 24px 55px rgba(0,0,0,0.34)',
-                      backfaceVisibility: 'hidden',
-                    }}
-                  >
-                    <motion.div
-                      className="absolute -inset-3 rounded-[22px] pointer-events-none"
-                      animate={{
-                        opacity: [0.22, 0.5, 0.22],
-                        scale: [0.96, 1.04, 0.96],
-                      }}
-                      transition={{
-                        duration: 3.2 + i * 0.25,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        delay: i * 0.2,
-                      }}
-                      style={{
-                        background: 'radial-gradient(circle, rgba(200,164,92,0.22) 0%, rgba(200,164,92,0.08) 38%, transparent 70%)',
-                        filter: 'blur(18px)',
-                        transform: 'translateZ(6px)',
-                      }}
-                    />
-                    <motion.div
-                      className="absolute -inset-[1px] rounded-[14px] pointer-events-none"
-                      animate={{
-                        opacity: [0.3, 0.7, 0.3],
-                      }}
-                      transition={{
-                        duration: 2.8 + i * 0.2,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        delay: i * 0.18,
-                      }}
-                      style={{
-                        border: '1px solid rgba(200,164,92,0.24)',
-                        boxShadow: '0 0 0 1px rgba(255,255,255,0.05), inset 0 0 18px rgba(200,164,92,0.08)',
-                        transform: 'translateZ(14px)',
-                      }}
-                    />
-                    <motion.img
-                      src={img}
-                      className="w-full h-full object-cover"
-                      alt=""
-                      whileHover={{ scale: 1.12 }}
-                      transition={{ duration: 0.45, ease: 'easeOut' }}
-                      style={{ transform: 'translateZ(26px)' }}
-                    />
-                    <motion.div
-                      className="absolute inset-y-0 -left-10 w-12 pointer-events-none"
-                      animate={{ x: ['-140%', '360%'], opacity: [0, 0.55, 0] }}
-                      transition={{
-                        duration: 2.2,
-                        repeat: Infinity,
-                        repeatDelay: 1.8 + i * 0.25,
-                        ease: 'easeInOut',
-                        delay: 0.5 + i * 0.2,
-                      }}
-                      style={{
-                        background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent)',
-                        transform: 'skewX(-18deg) translateZ(28px)',
-                      }}
-                    />
-                    <motion.div
-                      className="absolute inset-0 pointer-events-none"
-                      animate={{
-                        opacity: [0.2, 0.42, 0.2],
-                      }}
-                      transition={{ duration: 4 + i * 0.2, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 }}
-                      style={{
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 36%, transparent 68%, rgba(200,164,92,0.14) 100%)',
-                        mixBlendMode: 'screen',
-                        transform: 'translateZ(18px)',
-                      }}
-                    />
-                    <div
-                      className="absolute inset-0 pointer-events-none rounded-lg"
-                      style={{
-                        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 0 35px rgba(200,164,92,0.08)',
-                        transform: 'translateZ(20px)',
-                      }}
-                    />
-                  </motion.div>
-                ))}
-              </div>
-              )}
             </div>
 
           </div>

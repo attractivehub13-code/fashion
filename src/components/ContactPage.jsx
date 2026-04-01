@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { RiArrowLeftLine, RiMailLine, RiPhoneLine, RiMapPinLine, RiInstagramLine, RiTwitterLine, RiLinkedinLine } from 'react-icons/ri'
 import useStore from '../store/useStore'
 import Footer from './Footer'
+import WatermarkOverlay from './WatermarkOverlay'
 
 const accent = '#c8a45c'
 
@@ -40,7 +41,9 @@ export default function ContactPage() {
   const { closePage } = useStore()
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' })
   const [sent, setSent] = useState(false)
+  const [showWatermark, setShowWatermark] = useState(false)
   const scrollRef = useRef(null)
+  const heroRef = useRef(null)
 
   useEffect(() => {
     document.body.style.overflow = 'hidden'
@@ -49,6 +52,26 @@ export default function ContactPage() {
       scrollRef.current.focus({ preventScroll: true })
     }
     return () => { document.body.style.overflow = '' }
+  }, [])
+
+  useEffect(() => {
+    const container = scrollRef.current
+    if (!container) return undefined
+
+    const updateWatermark = () => {
+      const heroHeight = heroRef.current?.offsetHeight ?? 0
+      const revealPoint = Math.max(heroHeight - 120, 220)
+      setShowWatermark(container.scrollTop > revealPoint)
+    }
+
+    updateWatermark()
+    container.addEventListener('scroll', updateWatermark, { passive: true })
+    window.addEventListener('resize', updateWatermark)
+
+    return () => {
+      container.removeEventListener('scroll', updateWatermark)
+      window.removeEventListener('resize', updateWatermark)
+    }
   }, [])
 
   const handleSubmit = (e) => {
@@ -81,15 +104,20 @@ export default function ContactPage() {
         tabIndex={-1}
         style={{ outline: 'none', overscrollBehavior: 'contain' }}
       >
+        <WatermarkOverlay visible={showWatermark} />
         <div className="sticky top-0 z-10 bg-[#030303]/95 backdrop-blur-md border-b border-white/5">
-          <div className="max-w-[1400px] mx-auto px-6 md:px-10 h-[56px] flex items-center justify-center">
+          <div className="max-w-[1400px] mx-auto px-6 md:px-10 h-[56px] flex items-center justify-between">
+            <button onClick={closePage} className="flex items-center gap-2 text-white/40 hover:text-[#c8a45c] transition-colors text-xs tracking-[0.2em] uppercase font-sans">
+              <RiArrowLeftLine className="text-base" /> Back
+            </button>
             <p className="font-display text-sm tracking-[0.3em] uppercase text-[#f5f0e8]">
               Twist<span style={{ color: accent }}>Wear</span>
             </p>
+            <span />
           </div>
         </div>
 
-        <div className="relative overflow-hidden border-b border-white/5">
+        <div ref={heroRef} className="relative overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 pointer-events-none">
             <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 25%, rgba(200,164,92,0.14) 0%, transparent 32%), radial-gradient(circle at 82% 22%, rgba(255,255,255,0.08) 0%, transparent 26%)' }} />
             <motion.div
@@ -101,7 +129,10 @@ export default function ContactPage() {
           </div>
 
           <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
-            <div className="text-center mb-16 md:mb-20">
+            <div className="text-center mb-14 md:mb-18">
+              <motion.p {...fadeUp(0.12)} className="text-xs tracking-[0.45em] uppercase font-sans mb-4" style={{ color: accent }}>
+                Contact Us
+              </motion.p>
               <motion.h1 {...fadeUp(0.2)} className="font-display text-4xl sm:text-5xl md:text-7xl font-light text-[#f5f0e8] leading-tight">
                 Let's <span className="italic" style={{ color: accent }}>Connect</span>
               </motion.h1>
@@ -115,7 +146,7 @@ export default function ContactPage() {
             {/* Stats — clean, no boxes */}
             <motion.div
               {...fadeUp(0.3)}
-              className="flex items-center justify-center gap-0 mt-2"
+              className="flex flex-wrap items-center justify-center gap-0 mt-2"
             >
               {[
                 { title: 'Response Time', value: '< 24 Hrs' },
@@ -137,19 +168,22 @@ export default function ContactPage() {
         </div>
 
         <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-16">
-            <motion.div {...fadeSide(-34, 0.08)}>
+          <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-8 lg:gap-12">
+            <motion.div
+              {...fadeSide(-34, 0.08)}
+              className="bg-[#0b0b0b] border border-white/5 p-6 md:p-8 lg:p-10"
+            >
               <h2 className="font-display text-2xl font-light text-[#f5f0e8] mb-8">Contact <span className="italic" style={{ color: accent }}>Info</span></h2>
               <div
                 className="w-24 h-px mb-8"
                 style={{ background: 'linear-gradient(90deg, #c8a45c, rgba(200,164,92,0.12))' }}
               />
 
-              <div className="flex flex-col gap-6 mb-10">
+              <div className="flex flex-col gap-4 mb-10">
                 {contactItems.map((item, i) => (
                   <motion.div
                     key={item.label}
-                    className="flex items-start gap-4 group"
+                    className="flex items-start gap-4 group border border-white/5 bg-white/[0.02] p-4 md:p-5"
                     whileHover={{ x: 4 }}
                     {...fadeUp(0.12 + i * 0.08)}
                   >
@@ -171,11 +205,11 @@ export default function ContactPage() {
                   className="w-16 h-px mb-5"
                   style={{ background: 'linear-gradient(90deg, #c8a45c, rgba(200,164,92,0.12))' }}
                 />
-                <div className="flex gap-4">
+                <div className="flex gap-4 flex-wrap">
                   {socialItems.map(s => (
                     <motion.button
                       key={s.label}
-                      className="w-10 h-10 flex items-center justify-center hover:text-[#c8a45c] transition-all duration-300"
+                      className="w-10 h-10 flex items-center justify-center hover:text-[#c8a45c] transition-all duration-300 border border-white/10"
                       style={{ color: 'rgba(245,240,232,0.4)', fontSize: '20px' }}
                       title={s.label}
                       whileHover={{ y: -4, scale: 1.1 }}
@@ -190,7 +224,7 @@ export default function ContactPage() {
               <motion.div {...fadeUp(0.32)} className="mt-10">
                 <p className="text-[10px] tracking-[0.3em] uppercase font-sans mb-4" style={{ color: accent }}>Business Hours</p>
                 <div className="w-16 h-px mb-5" style={{ background: 'linear-gradient(90deg, #c8a45c, rgba(200,164,92,0.1))' }} />
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 border border-white/5 bg-white/[0.02] p-4 md:p-5">
                   {hourItems.map(h => (
                     <div key={h.day} className="flex items-center gap-4 py-2 border-b border-white/5 last:border-b-0">
                       <span className="text-xs font-sans text-white/40 w-20">{h.day}</span>
@@ -203,7 +237,7 @@ export default function ContactPage() {
 
             <motion.div
               {...fadeSide(34, 0.12)}
-              className="relative"
+              className="relative bg-[#0b0b0b] border border-white/5 p-6 md:p-8 lg:p-10"
             >
               <h2 className="relative font-display text-2xl font-light text-[#f5f0e8] mb-8">Send a <span className="italic" style={{ color: accent }}>Message</span></h2>
               <div
